@@ -64,11 +64,12 @@ export function assignByRule(
   if (candidates.length === 0) throw new Error(`인원 ${n}명에서 고를 수 있는 범인이 없어요`);
   const culprit = pick(candidates, random).character;
 
-  // 희생자는 범인이 아닌 핵심 인물 중 무작위 (BR-004)
-  const victim = pick(
-    characters.filter((c) => c.core && c.id !== culprit),
-    random,
-  ).id;
+  // 희생자는 범인이 아닌 핵심 인물 중, 범인 특징에 해당하지 않는 사람을 먼저 (BR-004, D-031).
+  // 해당자가 희생자면 유령이 자기를 빼는 것만으로 범인이 한 명으로 좁혀진다
+  const holders = traitHolders(scenario, culprit);
+  const victims = characters.filter((c) => c.core && c.id !== culprit);
+  const fair = victims.filter((c) => !holders.includes(c.id));
+  const victim = pick(fair.length > 0 ? fair : victims, random).id;
 
   // 자리 배정(누가 어느 인물)은 무작위 (spec §5-6)
   const shuffled = shuffle(characters, random);
@@ -100,17 +101,18 @@ function distributeClues(
   const given = new Map<string, number>();
   // D-034: 범인은 남의 증거(clears)를 꼭 1개 받는다. 숨기면 "증거 없는 사람"이 2명이 되어
   // 증거만 모아서는 못 푼다. 희생자의 증거는 고르지 않는다 (희생자는 누가 봐도 범인이 아니라 가를 게 없다)
-  const framed = pick(
-    scenario.clues.filter(
-      (c) =>
-        c.clears &&
-        c.visibility === "private" &&
-        fitsGame(c, present, culprit) &&
-        !c.clears.includes(victim) &&
-        (c.for ?? []).includes(culprit),
-    ),
-    random,
-  ).id;
+  // 누명 쓰는 사람도 범인 특징에 해당하지 않는 사람을 먼저: 증거 없는 두 사람을 유령의 특징이 가른다
+  const holders = traitHolders(scenario, culprit);
+  const framable = scenario.clues.filter(
+    (c) =>
+      c.clears &&
+      c.visibility === "private" &&
+      fitsGame(c, present, culprit) &&
+      !c.clears.includes(victim) &&
+      (c.for ?? []).includes(culprit),
+  );
+  const fairFrames = framable.filter((c) => !c.clears!.some((x) => holders.includes(x)));
+  const framed = pick(fairFrames.length > 0 ? fairFrames : framable, random).id;
   for (const [i, key] of ROUNDS.entries()) {
     const round = i + 1;
     const clues = shuffle(
@@ -150,6 +152,12 @@ function fitsGame(clue: Scenario["clues"][number], present: Set<string>, culprit
   if (clue.redHerring) return points.some((p) => present.has(p));
   // 다른 범인일 때의 증거를 주면 틀린 사실이 된다 `제안` (공정, PRD G-4)
   return points.length === 0 || points.includes(culprit);
+}
+
+/** 이번 범인의 특징에 해당하는 인물 (범인 포함) */
+function traitHolders(scenario: Scenario, culprit: string): string[] {
+  const trait = scenario.culprits.find((c) => c.character === culprit)?.trait;
+  return scenario.traits.find((t) => t.id === trait)?.characters ?? [];
 }
 
 // 검사 ------------------------------------------------------------------------
@@ -196,6 +204,15 @@ export function validateAssignment(
   if (!all.has(plan.victim)) errors.push(`없는 인물: ${plan.victim}`);
   else if (!all.get(plan.victim)!.core || plan.victim === plan.culprit || !present.has(plan.victim))
     errors.push(`희생자: ${plan.victim} 은 범인이 아닌 핵심 인물이어야 함`);
+  else {
+    // D-031: 특징에 해당하지 않는 핵심 인물이 있으면 그중에서
+    const holders = traitHolders(scenario, plan.culprit);
+    const fair = [...present].filter(
+      (c) => all.get(c)?.core && c !== plan.culprit && !holders.includes(c),
+    );
+    if (fair.length > 0 && holders.includes(plan.victim))
+      errors.push(`희생자: ${plan.victim} 은 범인 특징에 해당함 (D-031)`);
+  }
 
   // 단서: 있는 ID, 개인 단서, 그 라운드, 받는 사람이 있는 인물이고 for 에 있음, 한 번만 (AC-020-4)
   const clues = new Map(scenario.clues.map((c) => [c.id, c]));
@@ -225,6 +242,19 @@ export function validateAssignment(
     .filter((c) => c?.clears);
   if (culpritClears.length !== 1 || culpritClears[0]!.clears!.includes(plan.victim))
     errors.push(`범인이 받은 증거: ${culpritClears.length}개 (희생자 것이 아닌 1개여야 함)`);
+  else {
+    const holders = traitHolders(scenario, plan.culprit);
+    const owner = culpritClears[0]!.clears![0];
+    const fairOwner = scenario.clues.some(
+      (c) =>
+        c.clears &&
+        fitsGame(c, present, plan.culprit) &&
+        !c.clears.includes(plan.victim) &&
+        !c.clears.some((x) => holders.includes(x)),
+    );
+    if (fairOwner && holders.includes(owner))
+      errors.push(`범인이 받은 증거: ${owner} 는 범인 특징에 해당함 (D-031)`);
+  }
   return errors;
 }
 

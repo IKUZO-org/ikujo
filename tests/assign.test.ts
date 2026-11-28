@@ -132,6 +132,36 @@ describe("assignByRule: 인원별 100판 (AC-020-1~3)", () => {
     },
   );
 
+  const holdersOf = (culprit: string) =>
+    scenario.traits.find(
+      (t) => t.id === scenario.culprits.find((c) => c.character === culprit)!.trait,
+    )!.characters;
+
+  it.each([4, 5, 6])(
+    "D-031 %i명: 희생자는 범인 특징에 해당하지 않는 사람, 누명(범인이 받은 증거의 주인)도 해당하지 않는 사람",
+    (n) => {
+      for (let seed = 1; seed <= 200; seed++) {
+        const plan = goodPlan(n, seed);
+        const holders = holdersOf(plan.culprit);
+        expect(holders).not.toContain(plan.victim);
+        const framed = Object.values(plan.clues)
+          .flatMap((r) => r[plan.culprit] ?? [])
+          .map((id) => scenario.clues.find((c) => c.id === id)!)
+          .find((c) => c.clears)!.clears![0];
+        expect(holders).not.toContain(framed);
+        expect(framed).not.toBe(plan.victim);
+      }
+    },
+  );
+
+  it("D-031: 희생자가 특징 해당자면 거절 (해당하지 않는 사람이 있을 때)", () => {
+    const plan = goodPlan(4, 1);
+    const holder = holdersOf(plan.culprit).find((c) => c !== plan.culprit && CORE.includes(c))!;
+    expect(
+      validateAssignment(scenario, playersOf(4), { ...plan, victim: holder }).join(),
+    ).toContain("희생자");
+  });
+
   it.each([4, 5, 6])("D-034 %i명: R2 현장 단서는 인물마다 하나, 범인 것만 범인 쪽", (n) => {
     for (let seed = 1; seed <= 50; seed++) {
       const plan = goodPlan(n, seed);
