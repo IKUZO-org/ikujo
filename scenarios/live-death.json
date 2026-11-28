@@ -485,7 +485,7 @@
       "for": ["fav", "athlete", "writer", "influencer", "medic"],
       "pointsTo": ["villain"],
       "redHerring": false,
-      "text": "다 같이 편집실 문을 열기 직전, 차민혁이 \"트로피로 맞았다며?\"라고 중얼거렸다.",
+      "text": "다 같이 편집실 문을 열기 직전, 차민혁이 \"트로피로 맞았다며?\"라고 중얼거렸다",
       "group": "g-villain-guilty",
       "copies": 2,
       "mistake": "문을 열기 전에 \"트로피로 맞았다며?\"라고 했다. 흉기를 본 적이 있다는 뜻이다"
