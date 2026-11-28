@@ -97,6 +97,7 @@ export function checkScenario(input: unknown): ScenarioCheck {
     for (const p of c.pointsTo ?? []) char(p, `clues ${c.id} pointsTo`);
     if (!rounds.has(c.round)) errors.push(`없는 라운드: ${c.round} (clues ${c.id})`);
     for (const x of c.needs ?? []) char(x, `clues ${c.id} needs`);
+    if (c.innocent) char(c.innocent, `clues ${c.id} innocent`);
     for (const x of c.clears ?? []) {
       char(x, `clues ${c.id} clears`);
       if (c.for?.includes(x)) errors.push(`증거를 본인이 받음: ${c.id} (${x})`);

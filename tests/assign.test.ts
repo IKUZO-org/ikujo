@@ -81,9 +81,14 @@ describe("assignByRule: 인원별 100판 (AC-020-1~3)", () => {
           if (i >= 1) expect(ch).not.toBe(plan.victim);
           for (const id of ids) {
             const clue = scenario.clues.find((c) => c.id === id)!;
-            const neutral = !clue.pointsTo?.length && !clue.clears;
+            const neutral = !clue.pointsTo?.length && !clue.clears && !clue.innocent;
+            const innocent = !!clue.innocent && clue.innocent !== plan.culprit;
             expect(
-              clue.redHerring || clue.pointsTo?.includes(plan.culprit) || !!clue.clears || neutral,
+              clue.redHerring ||
+                clue.pointsTo?.includes(plan.culprit) ||
+                !!clue.clears ||
+                innocent ||
+                neutral,
             ).toBe(true);
           }
         }
@@ -111,6 +116,37 @@ describe("assignByRule: 인원별 100판 (AC-020-1~3)", () => {
       }
     },
   );
+
+  it.each([4, 5, 6])(
+    "D-034 %i명: 범인은 남의 증거를 꼭 1개 받는다 (희생자 것은 아님), 다른 증거는 범인에게 안 간다",
+    (n) => {
+      for (let seed = 1; seed <= 100; seed++) {
+        const plan = goodPlan(n, seed);
+        const held = Object.values(plan.clues)
+          .flatMap((r) => r[plan.culprit] ?? [])
+          .map((id) => scenario.clues.find((c) => c.id === id)!)
+          .filter((c) => c.clears);
+        expect(held).toHaveLength(1);
+        expect(held[0].clears).not.toContain(plan.victim);
+      }
+    },
+  );
+
+  it.each([4, 5, 6])("D-034 %i명: R2 현장 단서는 인물마다 하나, 범인 것만 범인 쪽", (n) => {
+    for (let seed = 1; seed <= 50; seed++) {
+      const plan = goodPlan(n, seed);
+      const ids = new Set(Object.values(plan.clues.r2).flat());
+      for (const ch of CORE) {
+        const pair = scenario.clues.filter(
+          (c) =>
+            c.round === 2 && (c.innocent === ch || (c.pointsTo?.includes(ch) && !c.redHerring)),
+        );
+        const shown = pair.filter((c) => ids.has(c.id));
+        expect(shown).toHaveLength(1);
+        expect(!!shown[0].innocent).toBe(ch !== plan.culprit);
+      }
+    }
+  });
 
   it("4명 판에는 빠진 인물(인플, 의료)을 가리키는 레드 헤링을 주지 않는다", () => {
     const plan = goodPlan(4, 3);
@@ -176,6 +212,15 @@ describe("validateAssignment: 잘못된 배정 거절 (AC-020-4)", () => {
     expect(bad({ r1: {}, r2: {}, r3: {}, [key]: { [to]: [culpritClear.id] } }).join()).toContain(
       "이번 판과 맞지 않음",
     );
+  });
+
+  it("D-034: 범인이 남의 증거를 안 받거나 2개 받으면 거절", () => {
+    const plan = goodPlan(5);
+    const strip = structuredClone(plan);
+    for (const r of Object.values(strip.clues))
+      for (const ch of Object.keys(r))
+        r[ch] = r[ch].filter((id) => !scenario.clues.find((c) => c.id === id)!.clears);
+    expect(validateAssignment(scenario, players, strip).join()).toContain("범인이 받은 증거");
   });
 
   it("형식이 틀리면 거절", () => {

@@ -98,6 +98,19 @@ function distributeClues(
 ): Plan["clues"] {
   const out = { r1: {}, r2: {}, r3: {} } as Plan["clues"];
   const given = new Map<string, number>();
+  // D-034: 범인은 남의 증거(clears)를 꼭 1개 받는다. 숨기면 "증거 없는 사람"이 2명이 되어
+  // 증거만 모아서는 못 푼다. 희생자의 증거는 고르지 않는다 (희생자는 누가 봐도 범인이 아니라 가를 게 없다)
+  const framed = pick(
+    scenario.clues.filter(
+      (c) =>
+        c.clears &&
+        c.visibility === "private" &&
+        fitsGame(c, present, culprit) &&
+        !c.clears.includes(victim) &&
+        (c.for ?? []).includes(culprit),
+    ),
+    random,
+  ).id;
   for (const [i, key] of ROUNDS.entries()) {
     const round = i + 1;
     const clues = shuffle(
@@ -107,9 +120,11 @@ function distributeClues(
       random,
     );
     for (const clue of clues) {
-      const recipients = (clue.for ?? []).filter(
+      let recipients = (clue.for ?? []).filter(
         (ch) => present.has(ch) && !(round >= 2 && ch === victim),
       );
+      if (clue.id === framed) recipients = [culprit];
+      else if (clue.clears) recipients = recipients.filter((ch) => ch !== culprit);
       if (recipients.length === 0) continue;
       const least = Math.min(...recipients.map((ch) => given.get(ch) ?? 0));
       const to = pick(
@@ -129,6 +144,7 @@ function distributeClues(
  */
 function fitsGame(clue: Scenario["clues"][number], present: Set<string>, culprit: string): boolean {
   if (!(clue.needs ?? []).every((c) => present.has(c))) return false;
+  if (clue.innocent) return present.has(clue.innocent) && clue.innocent !== culprit;
   if (clue.clears) return clue.clears.every((c) => present.has(c) && c !== culprit);
   const points = clue.pointsTo ?? [];
   if (clue.redHerring) return points.some((p) => present.has(p));
@@ -202,6 +218,13 @@ export function validateAssignment(
       }
     }
   }
+  // D-034: 범인이 받은 남의 증거는 정확히 1개, 희생자 것이 아님
+  const culpritClears = Object.values(plan.clues)
+    .flatMap((r) => r[plan.culprit] ?? [])
+    .map((id) => clues.get(id))
+    .filter((c) => c?.clears);
+  if (culpritClears.length !== 1 || culpritClears[0]!.clears!.includes(plan.victim))
+    errors.push(`범인이 받은 증거: ${culpritClears.length}개 (희생자 것이 아닌 1개여야 함)`);
   return errors;
 }
 

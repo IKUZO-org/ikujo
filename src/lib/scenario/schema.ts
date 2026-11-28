@@ -36,6 +36,8 @@ export const clueSchema = z
     clears: z.array(id).min(1).optional(),
     // 이 인물이 모두 이 판에 있을 때만 나온다 (없는 인물 이야기를 꺼내지 않게)
     needs: z.array(id).min(1).optional(),
+    // 이 인물이 이 판에 있고 범인이 아닐 때만 (D-034). 범인일 때 나오는 pointsTo 단서와 짝을 이룬다
+    innocent: id.optional(),
     text,
   })
   .refine((c) => (c.visibility === "private") === (c.for !== undefined), {
