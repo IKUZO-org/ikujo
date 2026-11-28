@@ -1,7 +1,7 @@
 {
   "id": "live-death",
   "title": "생방송 중 사망",
-  "version": 2,
+  "version": 3,
   "timeline": [
     {
       "at": "21:30",
@@ -155,7 +155,7 @@
     {
       "id": "t-black-cap",
       "text": "검은 볼캡 실루엣",
-      "characters": ["villain", "athlete", "medic"]
+      "characters": ["villain", "athlete", "fav", "medic"]
     },
     {
       "id": "t-limp",
@@ -173,25 +173,29 @@
       "character": "fav",
       "motive": "미션을 미리 받은 게 폭로되면 이미지와 광고 계약이 끝난다",
       "mistake": "PD가 쓰러지며 범인의 머리끈을 움켜쥐었다. 21:40에 떨어뜨린 거라면 책상 밑에 있어야 했다",
-      "trait": "t-citrus"
+      "trait": "t-citrus",
+      "traits": ["t-citrus", "t-black-cap"]
     },
     {
       "character": "villain",
       "motive": "3주 차 사고를 도발한 사람으로 찍힐까 두렵다",
       "mistake": "문을 열기 전에 \"트로피로 맞았다며?\"라고 했다. 흉기를 본 적이 있다는 뜻이다",
-      "trait": "t-black-cap"
+      "trait": "t-black-cap",
+      "traits": ["t-black-cap", "t-limp", "t-radio"]
     },
     {
       "character": "athlete",
       "motive": "상금이 없으면 빚을 못 갚는다. 폭로되면 결승이 취소된다",
       "mistake": "보호대 찍찍이 조각이 편집실 안쪽 문틀에 끼었다. 21:52 CCTV에서는 문 밖에서 돌아갔는데, 안에 들어간 적이 있다는 뜻이다",
-      "trait": "t-limp"
+      "trait": "t-limp",
+      "traits": ["t-black-cap", "t-limp"]
     },
     {
       "character": "writer",
       "motive": "원본을 PD보다 먼저 언론에 팔려 했다",
       "mistake": "어둠 속에서 무전기 배터리 덮개를 떨어뜨렸다. \"편집실엔 안 갔다\"고 했다",
-      "trait": "t-radio"
+      "trait": "t-radio",
+      "traits": ["t-citrus", "t-radio"]
     }
   ],
   "clues": [
@@ -211,7 +215,7 @@
       "id": "c-r1-14",
       "round": 1,
       "visibility": "public",
-      "text": "어제 저녁 단체 사진: 허리에 무전기를 찬 사람은 이소라, 그리고 대본 연락을 맡은 차민혁. 검은 볼캡은 차민혁과 김태오. 윤하늘 사진에는 \"오늘도 시트러스 향 나는 하늘님\" 댓글이 달려 있다"
+      "text": "어제 저녁 단체 사진: 허리에 무전기를 찬 사람은 이소라, 그리고 대본 연락을 맡은 차민혁. 검은 볼캡은 차민혁과 김태오. 윤하늘 사진에는 \"오늘도 시트러스 향 나는 하늘님\" 댓글이 달려 있다. 밤 산책 영상 속 윤하늘은 검은 볼캡을 눌러쓰고 있다"
     },
     {
       "id": "c-r1-15",
@@ -266,7 +270,7 @@
       "for": ["fav", "villain", "athlete", "influencer", "medic"],
       "pointsTo": ["writer"],
       "redHerring": true,
-      "text": "이소라 숙소의 빈 하드디스크 케이스"
+      "text": "이소라 숙소의 빈 하드디스크 케이스. 이름표에 \"EP3_백업\""
     },
     {
       "id": "c-r1-07",
@@ -330,7 +334,8 @@
       "round": 1,
       "visibility": "private",
       "for": ["fav", "villain", "athlete", "influencer", "medic"],
-      "text": "이소라 가방 속 향수병: 윤하늘이 쓰는 것과 같은 시트러스 향수. 함께 든 카드에 \"소라 씨, 고마워요. — 하늘\""
+      "text": "이소라 가방 속 향수병: 윤하늘이 쓰는 것과 같은 시트러스 향수. 함께 든 카드에 \"소라 씨, 고마워요. — 하늘\"",
+      "copies": 2
     },
     {
       "id": "c-r2-01",
@@ -348,13 +353,97 @@
       "id": "c-r2-12",
       "round": 2,
       "visibility": "public",
-      "text": "편집실 앞 복도 CCTV (정전으로 22:00에 끊김): 21:40 윤하늘이 들어가 PD와 언성을 높이고 21:44에 나온다. 21:52 김태오가 문 앞까지 왔다가 손잡이만 잡아 보고 돌아간다. 22:00 화면이 꺼진다"
+      "text": "편집실 앞 복도 CCTV (21:00부터 녹화, 정전으로 22:00에 끊김): 21:00 청소 스태프가 편집실을 정리하고 나간다. 21:40 윤하늘이 들어가 PD와 언성을 높이고 21:44에 하늘색 손수건으로 눈가를 누르며 나온다. 21:52 김태오가 문 앞까지 왔다가 손잡이만 잡아 보고 돌아간다. 22:00 화면이 꺼진다"
     },
     {
       "id": "c-r2-17",
       "round": 2,
       "visibility": "public",
       "text": "PD 스마트워치: 22:03 넘어짐 감지, 같은 때 심박이 크게 뛰었다가 떨어진다. PD는 22:03에 습격당했다"
+    },
+    {
+      "id": "c-r2-18",
+      "round": 2,
+      "visibility": "private",
+      "for": ["villain", "athlete", "writer", "influencer", "medic"],
+      "pointsTo": ["fav"],
+      "group": "g-fav-guilty",
+      "copies": 2,
+      "mistake": "PD가 쓰러지며 범인의 손수건을 움켜쥐었다. 21:44 CCTV에서 윤하늘은 이 손수건을 들고 편집실을 나갔다. 그 뒤 다시 들어왔다는 뜻이다",
+      "text": "PD의 오른손에 하늘색 손수건이 꽉 쥐어져 있다. 마스카라가 번져 있다"
+    },
+    {
+      "id": "c-r2-19",
+      "round": 2,
+      "visibility": "private",
+      "for": ["villain", "athlete", "writer", "influencer", "medic"],
+      "innocent": "fav",
+      "group": "g-fav-innocent",
+      "copies": 2,
+      "text": "작가 숙소 문고리에 하늘색 손수건이 걸려 있다. 마스카라가 번져 있다. 윤하늘은 정전 때 출연자 숙소 자기 방에 있었다고 했다"
+    },
+    {
+      "id": "c-r2-20",
+      "round": 2,
+      "visibility": "private",
+      "for": ["fav", "athlete", "writer", "influencer", "medic"],
+      "pointsTo": ["villain"],
+      "group": "g-villain-guilty",
+      "copies": 2,
+      "mistake": "범인이 PD를 덮칠 때 발목 붕대가 의자 다리에 걸려 뜯겼다. 편집실은 21:00에 청소했고 CCTV에는 22:00 전까지 차민혁이 없다. 정전 중에 들어갔다는 뜻이다",
+      "text": "편집실 안 PD 의자 다리에 살색 붕대 실밥이 감겨 있다. 차민혁 발목 붕대 끝이 같은 모양으로 뜯겨 있다. 차민혁은 오늘 편집실에 들어간 적이 없다고 했다"
+    },
+    {
+      "id": "c-r2-21",
+      "round": 2,
+      "visibility": "private",
+      "for": ["fav", "athlete", "writer", "influencer", "medic"],
+      "innocent": "villain",
+      "group": "g-villain-innocent",
+      "copies": 2,
+      "text": "차민혁 무전기 기록: 22:01부터 22:09까지 PD 채널로 여섯 번 호출, 응답 없음. 차민혁은 22:05까지 PD와 무전으로 이야기했다고 했다"
+    },
+    {
+      "id": "c-r2-22",
+      "round": 2,
+      "visibility": "private",
+      "for": ["fav", "villain", "writer", "influencer", "medic"],
+      "pointsTo": ["athlete"],
+      "group": "g-athlete-guilty",
+      "copies": 2,
+      "mistake": "범인이 PD와 몸싸움을 하다 손목 테이프가 풀려 떨어졌다. 편집실은 21:00에 청소했고 21:52 CCTV에서 김태오는 손잡이만 잡고 돌아갔다. 정전 중에 들어갔다는 뜻이다",
+      "text": "쓰러진 PD 옆 바닥에 흰 스포츠 테이프 뭉치가 떨어져 있다. 끝에 매직으로 \"태오\"라고 쓰여 있다. 김태오는 오늘 편집실에 들어간 적이 없다고 했다"
+    },
+    {
+      "id": "c-r2-23",
+      "round": 2,
+      "visibility": "private",
+      "for": ["fav", "villain", "writer", "influencer", "medic"],
+      "innocent": "athlete",
+      "group": "g-athlete-innocent",
+      "copies": 2,
+      "text": "선착장 가는 길 철조망에 무릎 보호대 찍찍이 조각이 걸려 있다. 김태오는 오늘 보호대를 안 찼다고 했다"
+    },
+    {
+      "id": "c-r2-24",
+      "round": 2,
+      "visibility": "private",
+      "for": ["fav", "villain", "athlete", "influencer", "medic"],
+      "pointsTo": ["writer"],
+      "group": "g-writer-guilty",
+      "copies": 2,
+      "mistake": "범인은 원본을 자기 외장 하드 \"EP3_백업\"에 복사해 갔다. 그 이름표가 붙은 빈 케이스가 이소라 숙소에 있었다",
+      "text": "편집실 PC(무정전 전원장치에 물려 정전에도 켜져 있었다) 기록: 22:04 \"EP3_RAW_cliff\" 폴더를 외장 드라이브 \"EP3_백업\"으로 복사, 22:06 그 드라이브를 뽑았다"
+    },
+    {
+      "id": "c-r2-25",
+      "round": 2,
+      "visibility": "private",
+      "for": ["fav", "villain", "athlete", "influencer", "medic"],
+      "innocent": "writer",
+      "group": "g-writer-innocent",
+      "copies": 2,
+      "text": "작가 숙소 문 앞에서 스태프용 무전기의 배터리 덮개가 나왔다. 이소라 무전기에는 덮개가 없다. 이소라는 무전기를 떨어뜨린 적이 없다고 했다"
     },
     {
       "id": "c-r2-02",
@@ -372,7 +461,10 @@
       "for": ["fav", "villain", "writer", "influencer", "medic"],
       "pointsTo": ["athlete"],
       "redHerring": false,
-      "text": "무릎 보호대 찍찍이 조각이 편집실 안쪽 문틀에 끼어 있다. 김태오는 오늘 보호대를 안 찼다고 했다"
+      "text": "무릎 보호대 찍찍이 조각이 편집실 안쪽 문틀에 끼어 있다. 김태오는 오늘 보호대를 안 찼다고 했다",
+      "group": "g-athlete-guilty",
+      "copies": 2,
+      "mistake": "보호대 찍찍이 조각이 편집실 안쪽 문틀에 끼었다. 21:52 CCTV에서는 문 밖에서 돌아갔는데, 안에 들어간 적이 있다는 뜻이다"
     },
     {
       "id": "c-r2-04",
@@ -381,7 +473,10 @@
       "for": ["villain", "athlete", "writer", "influencer", "medic"],
       "pointsTo": ["fav"],
       "redHerring": false,
-      "text": "PD의 오른손에 하늘색 머리끈이 꽉 쥐어져 있다. 윤하늘이 방송 내내 하던 것과 같다"
+      "text": "PD의 오른손에 하늘색 머리끈이 꽉 쥐어져 있다. 윤하늘이 방송 내내 하던 것과 같다",
+      "group": "g-fav-guilty",
+      "copies": 2,
+      "mistake": "PD가 쓰러지며 범인의 머리끈을 움켜쥐었다. 21:40에 떨어뜨린 거라면 책상 밑에 있어야 했다"
     },
     {
       "id": "c-r2-05",
@@ -390,7 +485,10 @@
       "for": ["fav", "athlete", "writer", "influencer", "medic"],
       "pointsTo": ["villain"],
       "redHerring": false,
-      "text": "다 같이 편집실 문을 열기 직전, 차민혁이 \"트로피로 맞았다며?\"라고 중얼거렸다. 트로피는 문을 연 뒤에야 보였다"
+      "text": "다 같이 편집실 문을 열기 직전, 차민혁이 \"트로피로 맞았다며?\"라고 중얼거렸다. 트로피는 문을 연 뒤에야 보였다",
+      "group": "g-villain-guilty",
+      "copies": 2,
+      "mistake": "문을 열기 전에 \"트로피로 맞았다며?\"라고 했다. 흉기를 본 적이 있다는 뜻이다"
     },
     {
       "id": "c-r2-06",
@@ -399,7 +497,9 @@
       "for": ["fav", "villain", "athlete", "influencer", "medic"],
       "redHerring": false,
       "text": "이소라가 \"그 EP3_RAW_cliff 파일이요\"라고 했다. 편집실 모니터에서만 보이는 파일 이름이다. 이소라는 오늘 편집실에 안 갔다고 했다",
-      "innocent": "writer"
+      "innocent": "writer",
+      "group": "g-writer-innocent",
+      "copies": 2
     },
     {
       "id": "c-r2-08",
@@ -430,7 +530,8 @@
       "round": 2,
       "visibility": "private",
       "for": ["fav", "villain", "writer", "influencer", "medic"],
-      "text": "아무도 없는 줄 안 김태오가 계단을 내려가며 오른쪽 다리를 끈다. 카메라 불이 켜지자 똑바로 걷는다"
+      "text": "아무도 없는 줄 안 김태오가 계단을 내려가며 오른쪽 다리를 끈다. 카메라 불이 켜지자 똑바로 걷는다",
+      "copies": 2
     },
     {
       "id": "c-r2-13",
@@ -438,7 +539,9 @@
       "visibility": "private",
       "for": ["villain", "athlete", "writer", "influencer", "medic"],
       "innocent": "fav",
-      "text": "편집실 책상 밑에 하늘색 머리끈이 떨어져 있다. 윤하늘이 방송 내내 하던 것과 같다"
+      "text": "편집실 책상 밑에 하늘색 머리끈이 떨어져 있다. 윤하늘이 방송 내내 하던 것과 같다",
+      "group": "g-fav-innocent",
+      "copies": 2
     },
     {
       "id": "c-r2-14",
@@ -446,7 +549,9 @@
       "visibility": "private",
       "for": ["fav", "villain", "writer", "influencer", "medic"],
       "innocent": "athlete",
-      "text": "무릎 보호대 찍찍이 조각이 편집실 바깥 문손잡이에 붙어 있다. 김태오는 오늘 보호대를 안 찼다고 했다"
+      "text": "무릎 보호대 찍찍이 조각이 편집실 바깥 문손잡이에 붙어 있다. 김태오는 오늘 보호대를 안 찼다고 했다",
+      "group": "g-athlete-innocent",
+      "copies": 2
     },
     {
       "id": "c-r2-15",
@@ -454,7 +559,9 @@
       "visibility": "private",
       "for": ["fav", "athlete", "writer", "influencer", "medic"],
       "innocent": "villain",
-      "text": "비상 전원이 들어오자 차민혁이 발목을 절뚝이며 숨을 몰아쉬고 본관으로 들어왔다. 운동화 밑창에 PD 숙소 앞길의 하얀 조개껍데기 자갈이 박혀 있다"
+      "text": "비상 전원이 들어오자 차민혁이 발목을 절뚝이며 숨을 몰아쉬고 본관으로 들어왔다. 운동화 밑창에 PD 숙소 앞길의 하얀 조개껍데기 자갈이 박혀 있다",
+      "group": "g-villain-innocent",
+      "copies": 2
     },
     {
       "id": "c-r2-16",
@@ -462,7 +569,10 @@
       "visibility": "private",
       "for": ["fav", "villain", "athlete", "influencer", "medic"],
       "pointsTo": ["writer"],
-      "text": "편집실 바닥에서 스태프용 무전기의 배터리 덮개가 나왔다. 이소라는 오늘 편집실에 안 갔다고 했다"
+      "text": "편집실 바닥에서 스태프용 무전기의 배터리 덮개가 나왔다. 이소라는 오늘 편집실에 안 갔다고 했다",
+      "group": "g-writer-guilty",
+      "copies": 2,
+      "mistake": "어둠 속에서 무전기 배터리 덮개를 떨어뜨렸다. \"편집실엔 안 갔다\"고 했다"
     },
     {
       "id": "c-r3-01",

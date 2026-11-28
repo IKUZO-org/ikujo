@@ -87,7 +87,8 @@ export function checkScenario(input: unknown): ScenarioCheck {
   }
   for (const c of s.culprits) {
     char(c.character, "culprits");
-    if (!traits.has(c.trait)) errors.push(`없는 특징: ${c.trait} (culprits ${c.character})`);
+    for (const t of new Set([c.trait, ...culpritTraits(c)]))
+      if (!traits.has(t)) errors.push(`없는 특징: ${t} (culprits ${c.character})`);
     // 범인은 핵심 인물 중에서 (BR-003)
     const ch = s.characters.find((x) => x.id === c.character);
     if (ch && !ch.core) errors.push(`범인은 핵심 인물만: ${c.character}`);
@@ -136,14 +137,31 @@ export function unsupportedCulprits(s: Scenario): UnsupportedCulprit[] {
     const present = new Set(charactersFor(s, n).map((c) => c.id));
     for (const c of s.culprits) {
       if (!present.has(c.character)) continue;
-      const trait = s.traits.find((t) => t.id === c.trait);
-      const holders = (trait?.characters ?? []).filter((x) => present.has(x));
-      if (holders.length < 2) {
+      // 후보 특징 중 하나라도 2명 이상에게 해당하면 고를 수 있다
+      if (traitsFor(s, c.character, present).length === 0) {
+        const trait = s.traits.find((t) => t.id === c.trait);
+        const holders = (trait?.characters ?? []).filter((x) => present.has(x));
         out.push({ players: n, culprit: c.character, trait: c.trait, holders });
       }
     }
   }
   return out;
+}
+
+/** 범인의 특징 후보 (traits 가 없으면 기본 trait 하나) */
+export function culpritTraits(c: Scenario["culprits"][number]): string[] {
+  return c.traits ?? [c.trait];
+}
+
+/** 이 판(present)에서 고를 수 있는 범인의 특징: 해당자가 2명 이상 (BR-006) */
+export function traitsFor(s: Scenario, culprit: string, present: Set<string>): string[] {
+  const c = s.culprits.find((x) => x.character === culprit);
+  if (!c) return [];
+  return culpritTraits(c).filter(
+    (id) =>
+      (s.traits.find((t) => t.id === id)?.characters ?? []).filter((x) => present.has(x)).length >=
+      2,
+  );
 }
 
 function dupes(values: string[], label: string, errors: string[]) {

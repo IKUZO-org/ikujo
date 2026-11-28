@@ -132,17 +132,14 @@ describe("assignByRule: 인원별 100판 (AC-020-1~3)", () => {
     },
   );
 
-  const holdersOf = (culprit: string) =>
-    scenario.traits.find(
-      (t) => t.id === scenario.culprits.find((c) => c.character === culprit)!.trait,
-    )!.characters;
+  const holdersOf = (plan: Plan) => scenario.traits.find((t) => t.id === plan.trait)!.characters;
 
   it.each([4, 5, 6])(
     "D-031 %i명: 희생자는 범인 특징에 해당하지 않는 사람, 누명(범인이 받은 증거의 주인)도 해당하지 않는 사람",
     (n) => {
       for (let seed = 1; seed <= 200; seed++) {
         const plan = goodPlan(n, seed);
-        const holders = holdersOf(plan.culprit);
+        const holders = holdersOf(plan);
         expect(holders).not.toContain(plan.victim);
         const framed = Object.values(plan.clues)
           .flatMap((r) => r[plan.culprit] ?? [])
@@ -156,7 +153,7 @@ describe("assignByRule: 인원별 100판 (AC-020-1~3)", () => {
 
   it("D-031: 희생자가 특징 해당자면 거절 (해당하지 않는 사람이 있을 때)", () => {
     const plan = goodPlan(4, 1);
-    const holder = holdersOf(plan.culprit).find((c) => c !== plan.culprit && CORE.includes(c))!;
+    const holder = holdersOf(plan).find((c) => c !== plan.culprit && CORE.includes(c))!;
     expect(
       validateAssignment(scenario, playersOf(4), { ...plan, victim: holder }).join(),
     ).toContain("희생자");
@@ -183,6 +180,142 @@ describe("assignByRule: 인원별 100판 (AC-020-1~3)", () => {
     const ids = Object.values(plan.clues).flatMap((r) => Object.values(r).flat());
     expect(ids).not.toContain("c-r1-05"); // 인플
     expect(ids).not.toContain("c-r1-07"); // 의료
+  });
+});
+
+describe("시나리오 3판: 외워서 못 풀게, 한 장으로 못 풀게", () => {
+  const byId = new Map(scenario.clues.map((c) => [c.id, c]));
+  const dealt = (plan: Plan) =>
+    (["r1", "r2", "r3"] as const).flatMap((key, i) =>
+      Object.entries(plan.clues[key]).flatMap(([ch, ids]) =>
+        ids.map((id) => ({ round: i + 1, ch, clue: byId.get(id)! })),
+      ),
+    );
+  const holdersOf = (plan: Plan) => scenario.traits.find((t) => t.id === plan.trait)!.characters;
+  const traitsOf = (culprit: string) => {
+    const c = scenario.culprits.find((x) => x.character === culprit)!;
+    return c.traits ?? [c.trait];
+  };
+
+  it.each([4, 5, 6])("판마다 특징을 범인의 후보 중에서 고른다, 해당자 2명 이상 (%i명)", (n) => {
+    const seen = new Map<string, Set<string>>();
+    for (let seed = 1; seed <= 200; seed++) {
+      const plan = goodPlan(n, seed);
+      expect(traitsOf(plan.culprit)).toContain(plan.trait);
+      const present = new Set(plan.seats.map((s) => s.character));
+      const holders = scenario.traits
+        .find((t) => t.id === plan.trait)!
+        .characters.filter((c) => present.has(c));
+      expect(holders.length).toBeGreaterThanOrEqual(2);
+      const set = seen.get(plan.culprit) ?? new Set();
+      set.add(plan.trait!);
+      seen.set(plan.culprit, set);
+    }
+    // 특징 하나로 범인을 외울 수 없다: 나온 특징마다 그 특징으로 나온 범인이 2명 이상
+    const byTrait = new Map<string, Set<string>>();
+    for (const [ch, ts] of seen)
+      for (const t of ts) byTrait.set(t, (byTrait.get(t) ?? new Set()).add(ch));
+    for (const [t, chs] of byTrait) expect([t, chs.size >= 2]).toEqual([t, true]);
+    // 5명부터는 범인마다 특징이 2가지 이상 (4명 판의 검은 볼캡은 셋에게 해당해 D-031 로 뺀다)
+    if (n >= 5) for (const ch of CORE) expect(seen.get(ch)!.size).toBeGreaterThanOrEqual(2);
+  });
+
+  it("유령이 받는 특징은 이번 판에 고른 특징", () => {
+    for (let seed = 1; seed <= 30; seed++) {
+      const plan = goodPlan(5, seed);
+      expect(toAssignment(scenario, playersOf(5), plan).secret.ghostTrait).toBe(plan.trait);
+    }
+  });
+
+  it("범인 후보에 없는 특징이면 거절", () => {
+    const plan = goodPlan(4, 1);
+    const other = scenario.traits.find((t) => !traitsOf(plan.culprit).includes(t.id))!;
+    expect(
+      validateAssignment(scenario, playersOf(4), { ...plan, trait: other.id }).join(),
+    ).toContain("특징");
+  });
+
+  it("현장 카드는 묶음마다 하나만, 묶음마다 변형이 2개 이상 실제로 나온다", () => {
+    const groups = new Map<string, Set<string>>();
+    for (const c of scenario.clues) if (c.group) groups.set(c.group, new Set());
+    expect(groups.size).toBeGreaterThanOrEqual(8); // 범인 넷 × (범인일 때, 아닐 때)
+    for (const n of [4, 5, 6])
+      for (let seed = 1; seed <= 200; seed++) {
+        const plan = goodPlan(n, seed);
+        const per = new Map<string, Set<string>>();
+        for (const { clue } of dealt(plan))
+          if (clue.group) {
+            (per.get(clue.group) ?? per.set(clue.group, new Set()).get(clue.group)!).add(clue.id);
+            groups.get(clue.group)!.add(clue.id);
+          }
+        for (const ids of per.values()) expect(ids.size).toBe(1);
+      }
+    for (const [g, ids] of groups) expect([g, ids.size >= 2]).toEqual([g, true]);
+  });
+
+  it("결정적 단서(copies)는 서로 다른 두 사람이 받는다", () => {
+    const decisive = scenario.clues.filter((c) => c.copies);
+    expect(decisive.length).toBeGreaterThan(0);
+    for (let seed = 1; seed <= 100; seed++) {
+      const plan = goodPlan(5, seed);
+      const holders = new Map<string, string[]>();
+      for (const { ch, clue } of dealt(plan))
+        holders.set(clue.id, [...(holders.get(clue.id) ?? []), ch]);
+      for (const [id, chs] of holders) {
+        const copies = byId.get(id)!.copies ?? 1;
+        expect(new Set(chs).size).toBe(chs.length);
+        expect(chs.length).toBeLessThanOrEqual(copies);
+        if (copies === 2 && byId.get(id)!.pointsTo?.includes(plan.culprit))
+          expect(chs).toHaveLength(2);
+      }
+    }
+  });
+
+  it("범인이 그 라운드에 가리키는 카드는 범인 몫을 뺀다 (범인이 받으면 숨길 수 있다)", () => {
+    for (let seed = 1; seed <= 100; seed++) {
+      const plan = goodPlan(6, seed);
+      for (const { ch, clue } of dealt(plan))
+        if (clue.pointsTo?.includes(plan.culprit) && !clue.redHerring)
+          expect(ch).not.toBe(plan.culprit);
+    }
+  });
+
+  it.each([4, 5, 6])(
+    "R2 가 끝나도 증거 없는 사람이 3명 이상: 증거 하나는 R3 에 온다 (%i명)",
+    (n) => {
+      for (let seed = 1; seed <= 200; seed++) {
+        const plan = goodPlan(n, seed);
+        const present = plan.seats.map((s) => s.character).filter((c) => c !== plan.victim);
+        const all = dealt(plan).filter(({ ch, clue }) => clue.clears && ch !== plan.culprit);
+        const byR2 = new Set(all.filter((d) => d.round <= 2).flatMap((d) => d.clue.clears!));
+        expect(present.filter((c) => !byR2.has(c)).length).toBeGreaterThanOrEqual(3);
+        const late = all.filter((d) => d.round === 3);
+        expect(late).toHaveLength(1);
+        // 미룬 증거의 주인은 특징 해당자 (R2 까지 특징으로 2명이 남게)
+        const holders = holdersOf(plan);
+        const fair = present.some(
+          (c) =>
+            c !== plan.culprit &&
+            holders.includes(c) &&
+            all.some((d) => d.clue.clears!.includes(c)),
+        );
+        if (fair) expect(holders).toContain(late[0].clue.clears![0]);
+      }
+    },
+  );
+
+  it("증거는 늦게 줄 수는 있어도 일찍 줄 수는 없다", () => {
+    const plan = goodPlan(5, 2);
+    const r2clear = scenario.clues.find(
+      (c) =>
+        c.clears && c.round === 2 && c.clears[0] !== plan.culprit && c.clears[0] !== plan.victim,
+    )!;
+    const moved = structuredClone(plan);
+    for (const r of Object.values(moved.clues))
+      for (const ch of Object.keys(r)) r[ch] = r[ch].filter((id) => id !== r2clear.id);
+    const to = r2clear.for!.find((ch) => ch !== plan.culprit && ch !== plan.victim)!;
+    (moved.clues.r1[to] ??= []).push(r2clear.id);
+    expect(validateAssignment(scenario, playersOf(5), moved).join()).toContain("개인 단서가 아님");
   });
 });
 
@@ -267,9 +400,7 @@ describe("toAssignment: 플레이어 행으로", () => {
     expect(a.assignments.filter((x) => x.isCulprit)).toHaveLength(1);
     const culprit = a.assignments.find((x) => x.isCulprit)!;
     expect(a.secret.culpritPlayerId).toBe(culprit.playerId);
-    expect(a.secret.ghostTrait).toBe(
-      scenario.culprits.find((c) => c.character === plan.culprit)!.trait,
-    );
+    expect(a.secret.ghostTrait).toBe(plan.trait);
     for (const row of a.assignments) expect(Object.keys(row.clueIds)).toEqual(["r1", "r2", "r3"]);
   });
 });

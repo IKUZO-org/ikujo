@@ -42,6 +42,8 @@ export type RevealInput = {
   revoted: boolean;
   /** 범인이 나가 판정 전에 끝났는지 (games.ended_reason = culprit_left, D-025) */
   culpritLeft: boolean;
+  /** 이번 판에 나눠 준 개인 단서 ID 전부. 범인 쪽 현장 카드 변형의 mistake 를 찾는다 (시나리오 3판) */
+  clueIds?: string[];
 };
 
 export function buildReveal(scenario: Scenario, input: RevealInput): RevealBody {
@@ -86,6 +88,12 @@ export function buildReveal(scenario: Scenario, input: RevealInput): RevealBody 
   const ghost = input.players.find((p) => p.isGhost);
 
   const clueText = new Map(scenario.clues.map((c) => [c.id, c.text]));
+  // 결정적 실수: 이번 판에 나온 범인 쪽 카드 변형의 글, 없으면 범인 기본 글
+  const dealt = new Set(input.clueIds ?? []);
+  const mistake =
+    scenario.clues.find(
+      (c) => c.mistake && dealt.has(c.id) && c.pointsTo?.includes(input.culpritCharacter),
+    )?.mistake ?? culprit.mistake;
   return {
     ending: {
       outcome: input.outcome,
@@ -95,7 +103,7 @@ export function buildReveal(scenario: Scenario, input: RevealInput): RevealBody 
     culprit: { who: who(input.culpritPlayerId)!, motive: culprit.motive },
     votes,
     timeline: scenario.timeline,
-    mistake: culprit.mistake,
+    mistake,
     ghost: { trait: trait?.text ?? "", matches, seenBy: ghost ? who(ghost.id) : null },
     redHerrings: scenario.redHerrings.map((r) => ({
       clue: clueText.get(r.clue) ?? "",
