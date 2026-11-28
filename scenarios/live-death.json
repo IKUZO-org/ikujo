@@ -311,7 +311,7 @@
       "visibility": "private",
       "for": ["villain", "athlete", "writer", "influencer", "medic"],
       "clears": ["fav"],
-      "text": "윤하늘 폰 사진첩: 22:02~22:09 플래시 사진 11장. 전부 어두운 작가 숙소 책상 위 서류를 한 장씩 찍었다. 사진 귀퉁이마다 켜진 노트북 화면 불빛. 첫 장 제목은 \"결승 미션 순서\""
+      "text": "윤하늘 폰 사진첩: 22:02~22:09 플래시 사진 11장. 전부 어두운 작가 숙소 책상 위 서류를 한 장씩 찍었다. 첫 장 제목은 \"결승 미션 순서\""
     },
     {
       "id": "c-r1-12",
@@ -319,7 +319,7 @@
       "visibility": "private",
       "for": ["fav", "villain", "writer", "influencer", "medic"],
       "clears": ["athlete"],
-      "text": "선착장 비상 위성 단말 기록: 22:05~22:09 외부 번호와 통화. 로그인 이름 김태오. 선착장은 편집실에서 걸어서 5분이다"
+      "text": "선착장 비상 위성 단말 기록: 22:05~22:09 외부 번호와 통화. 로그인 이름 김태오, 녹음된 목소리도 김태오다. 선착장은 편집실에서 걸어서 5분이다"
     },
     {
       "id": "c-r1-13",
@@ -485,7 +485,7 @@
       "for": ["fav", "athlete", "writer", "influencer", "medic"],
       "pointsTo": ["villain"],
       "redHerring": false,
-      "text": "다 같이 편집실 문을 열기 직전, 차민혁이 \"트로피로 맞았다며?\"라고 중얼거렸다. 트로피는 문을 연 뒤에야 보였다",
+      "text": "다 같이 편집실 문을 열기 직전, 차민혁이 \"트로피로 맞았다며?\"라고 중얼거렸다.",
       "group": "g-villain-guilty",
       "copies": 2,
       "mistake": "문을 열기 전에 \"트로피로 맞았다며?\"라고 했다. 흉기를 본 적이 있다는 뜻이다"
@@ -496,7 +496,7 @@
       "visibility": "private",
       "for": ["fav", "villain", "athlete", "influencer", "medic"],
       "redHerring": false,
-      "text": "이소라가 \"그 EP3_RAW_cliff 파일이요\"라고 했다. 편집실 모니터에서만 보이는 파일 이름이다. 이소라는 오늘 편집실에 안 갔다고 했다",
+      "text": "이소라가 \"그 EP3_RAW_cliff 파일이요\"라고 했다. PD 원본 폴더 안에만 있는 파일 이름이다. 이소라는 오늘 편집실에 안 갔다고 했다",
       "innocent": "writer",
       "group": "g-writer-innocent",
       "copies": 2
@@ -515,7 +515,7 @@
       "visibility": "private",
       "for": ["fav", "villain", "athlete", "influencer", "medic"],
       "clears": ["writer"],
-      "text": "작가 숙소 책상 위 이소라 노트북 기록: 22:03, 22:06, 22:09 얼굴 인식 잠금 해제, 매번 이소라. 그동안 이소라 개인 외장 하드 \"EP3_백업\"이 꽂혀 있었다"
+      "text": "출연자 숙소 1층 휴게실 소파 위 이소라 노트북 기록: 22:03, 22:06, 22:09 얼굴 인식 잠금 해제, 매번 이소라. 그동안 이소라 개인 외장 하드 \"EP3_백업\"이 꽂혀 있었다. 출연자 숙소는 편집실에서 걸어서 3분이다"
     },
     {
       "id": "c-r2-10",
