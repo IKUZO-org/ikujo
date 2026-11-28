@@ -34,6 +34,8 @@ export const clueSchema = z
     redHerring: z.boolean().optional(),
     // 알리바이 퍼즐 증거 (D-032): 이 인물이 이 판에 있고 범인이 아닐 때만 나온다
     clears: z.array(id).min(1).optional(),
+    // 이 인물이 모두 이 판에 있을 때만 나온다 (없는 인물 이야기를 꺼내지 않게)
+    needs: z.array(id).min(1).optional(),
     text,
   })
   .refine((c) => (c.visibility === "private") === (c.for !== undefined), {

@@ -61,9 +61,10 @@ describe("assignByRule: 인원별 100판 (AC-020-1~3)", () => {
     expect(JSON.stringify(scenario)).toBe(before);
     expect(scenario.timeline.map((t) => t.at)).toEqual([
       "21:30",
-      "21:50",
       "22:00",
-      "22:00~22:10",
+      "22:00~22:01",
+      "22:01~22:10",
+      "22:10",
       "22:12",
       "22:30",
       "R2",
@@ -72,7 +73,7 @@ describe("assignByRule: 인원별 100판 (AC-020-1~3)", () => {
     expect([...culprits].sort()).toEqual([...CORE].sort());
   });
 
-  it("개인 단서: 범인을 가리키는 단서와 레드 헤링만, r2부터 희생자는 안 받음", () => {
+  it("개인 단서: 범인을 가리키는 단서, 레드 헤링, 증거, 아무도 안 가리키는 정보만, r2부터 희생자는 안 받음", () => {
     for (let seed = 1; seed <= 50; seed++) {
       const plan = goodPlan(6, seed);
       for (const [i, key] of (["r1", "r2", "r3"] as const).entries()) {
@@ -80,9 +81,10 @@ describe("assignByRule: 인원별 100판 (AC-020-1~3)", () => {
           if (i >= 1) expect(ch).not.toBe(plan.victim);
           for (const id of ids) {
             const clue = scenario.clues.find((c) => c.id === id)!;
-            expect(clue.redHerring || clue.pointsTo?.includes(plan.culprit) || !!clue.clears).toBe(
-              true,
-            );
+            const neutral = !clue.pointsTo?.length && !clue.clears;
+            expect(
+              clue.redHerring || clue.pointsTo?.includes(plan.culprit) || !!clue.clears || neutral,
+            ).toBe(true);
           }
         }
       }

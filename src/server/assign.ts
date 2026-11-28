@@ -128,6 +128,7 @@ function distributeClues(
  * 알리바이 증거(clears, D-032)는 그 인물이 이 판에 있고 범인이 아닐 때만
  */
 function fitsGame(clue: Scenario["clues"][number], present: Set<string>, culprit: string): boolean {
+  if (!(clue.needs ?? []).every((c) => present.has(c))) return false;
   if (clue.clears) return clue.clears.every((c) => present.has(c) && c !== culprit);
   const points = clue.pointsTo ?? [];
   if (clue.redHerring) return points.some((p) => present.has(p));
