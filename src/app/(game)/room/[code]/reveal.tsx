@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { CardImage } from "@/components/CardImage";
-import { Card, GameScreen, PrettyLines } from "@/components/game";
+import { Card, Chip, GameScreen, PrettyLines } from "@/components/game";
 import { GameImage } from "@/components/GameImage";
 import { GameVideo } from "@/components/GameVideo";
 import { ErrorLine } from "@/components/Screen";
@@ -230,6 +230,60 @@ function List({ children }: { children: ReactNode }) {
   return <ul className="flex w-full flex-col gap-(--space-2)">{children}</ul>;
 }
 
+/** 시나리오 시각 "R2" 처럼 라운드를 가리키는 값은 "라운드 2" 로 보여 준다 */
+function timeLabel(at: string): string {
+  const round = /^R(\d)$/.exec(at);
+  return round ? `라운드 ${round[1]}` : at;
+}
+
+/**
+ * 해설 순서 목록 (#214): 점과 세로선으로 위에서 아래로 잇는다. label(시각)이 있으면 굵게 한 줄, 글은 그 아래.
+ * 카드 4 "그날 밤"(시각 + 사건)과 카드 7 "3주 차 사고의 진실"(문장 하나씩)에 쓴다. 데이터 순서 그대로 보여 준다.
+ * 라운드 단서 타임라인(#182)처럼 점과 글을 맞추려고 왼쪽 정렬한다 (DESIGN.md 원칙 3 의 예외)
+ */
+function Steps({ items }: { items: { label?: string; text: string }[] }) {
+  return (
+    <ol className="flex w-full flex-col rounded-(--radius-sm) bg-(--color-surface) p-(--space-3) text-left">
+      {items.map((t, i) => (
+        <li key={i} className="flex gap-(--space-3)">
+          <span aria-hidden className="flex w-2 shrink-0 flex-col items-center pt-(--space-2)">
+            <span className="size-2 rounded-(--radius-full) bg-(--color-text)" />
+            {i < items.length - 1 && <span className="w-px flex-1 bg-(--color-border)" />}
+          </span>
+          <span
+            className={`flex min-w-0 flex-1 flex-col gap-(--space-1) ${i < items.length - 1 ? "pb-(--space-4)" : ""}`}
+          >
+            {t.label && (
+              <span className="text-(length:--text-md) font-bold tabular-nums">{t.label}</span>
+            )}
+            {/* 줄바꿈은 #202 와 같이 PrettyLines (줄마다 고르게 접기) */}
+            <span
+              className={`text-(length:--text-md) ${t.label ? "text-(--color-text-muted)" : ""}`}
+            >
+              <PrettyLines text={t.text} />
+            </span>
+          </span>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+/** 카드 7: 첫 줄("3주 차 절벽 로프 미션.")은 이름표, 나머지는 한 줄씩 순서 목록으로. 시나리오 글은 그대로 둔다 */
+function PastTruth({ text }: { text: string }) {
+  const [head, ...rest] = text
+    .split("\n")
+    .map((l) => l.trim())
+    .filter(Boolean);
+  if (rest.length === 0) return <LeftText text={text} />;
+  return (
+    <>
+      <Chip>{head.replace(/[.。]$/, "")}</Chip>
+      <Steps items={rest.map((l) => ({ text: l }))} />
+    </>
+  );
+}
+
 // image: 영상이 없는 카드의 그래픽 (#204). 범인 카드는 인물 큰 그림, 유령이 본 장면은 특징 그림
 type RevealCard = { title: string; body: ReactNode; video?: VideoId; image?: string };
 
@@ -311,13 +365,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
       title: "그날 밤",
       body: (
         <>
-          <List>
-            {body.timeline.map((t) => (
-              <Card key={t.at}>
-                {t.at} {t.text}
-              </Card>
-            ))}
-          </List>
+          <Steps items={body.timeline.map((t) => ({ label: timeLabel(t.at), text: t.text }))} />
           <p className="text-(length:--text-sm) text-(--color-text-muted)">범인의 결정적 실수</p>
           <Text>{body.mistake}</Text>
         </>
@@ -362,7 +410,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
     },
     {
       title: "3주 차 사고의 진실",
-      body: <LeftText text={body.pastTruth} />,
+      body: <PastTruth text={body.pastTruth} />,
       // V-09 가 나오는 동안 RV-03 BGM 은 줄이지 않는다 (R-13 "개발과 정한다", `제안` #112):
       // 겹치면 앱 소리가 우선이고, V-09 소리는 멜로디 없이 밤바람과 파도만 작게 깔도록 만들어 피아노와 겹쳐도 된다.
       // 카드는 각자 금방 넘겨서 BGM 을 줄였다 키우면 그 사이 오르내림이 더 어수선하다
