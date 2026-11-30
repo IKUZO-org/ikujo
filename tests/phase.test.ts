@@ -26,13 +26,14 @@ describe("canAdvance", () => {
     expect(decide("r3", 8 * 60_000)).toEqual({ ok: true, to: "vote" });
   });
 
-  it("intro, secret 은 모두 누르면 시간 전에도 넘어간다", () => {
+  it("intro, secret, 라운드 안내는 모두 누르면 시간 전에도 넘어간다 (#184)", () => {
     expect(decide("intro", 1000, 4, 4)).toEqual({ ok: true, to: "secret" });
-    expect(decide("secret", 1000, 4, 4)).toEqual({ ok: true, to: "r1" });
+    expect(decide("secret", 1000, 4, 4)).toEqual({ ok: true, to: "r1i" });
+    expect(decide("r2i", 1000, 3, 3)).toEqual({ ok: true, to: "r2" });
     expect(decide("secret", 1000, 3, 4)).toEqual({ ok: false, reason: "too_early" });
   });
 
-  it("r1 은 모두 준비해도 시간 전이면 거절한다 (OQ-007)", () => {
+  it("토론 r1 은 모두 준비해도 시간 전이면 거절한다 (OQ-007)", () => {
     expect(decide("r1", 1000, 4, 4)).toEqual({ ok: false, reason: "too_early" });
   });
 

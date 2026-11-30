@@ -3,6 +3,7 @@ import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import scenario from "../../scenarios/live-death.json";
 import { advancePhase, markReady } from "@/server/game-phase";
+import { endsAtFor } from "@/server/phase";
 import type { RoomSignal } from "@/lib/realtime";
 import { guest, insert, serviceClient } from "./local-supabase";
 
@@ -84,7 +85,10 @@ describe("advancePhase", () => {
     const advanced = results.filter((r) => "ok" in r && r.advanced);
     expect(advanced).toHaveLength(1);
     const { data } = await db.from("games").select("phase").eq("id", g).single();
-    expect(data?.phase).toBe("r1");
+    expect(data?.phase).toBe("r1i");
+    // 안내 중에는 공용 단서가 아직 없다 (#184)
+    const { data: clues } = await db.from("revealed_clues").select("clue_id").eq("game_id", g);
+    expect(clues).toEqual([]);
   });
 
   // needs 인물이 판에 없으면 그 단서는 빠지고, 있으면 열린다 (D-033)
@@ -95,10 +99,13 @@ describe("advancePhase", () => {
   it.each([
     ["needs 인물이 없는 판", DEFAULT_CAST, []],
     ["influencer 가 있는 판", ["fav", "villain", "athlete", "influencer"], ["c-r1-15"]],
-  ])("r1 에 들어가면 이 판 인물에 맞는 r1 공용 단서가 들어간다: %s", async (_, cast, extra) => {
-    const g = await newGame("secret", past(), cast);
-    const r = await advancePhase(db, userIds[0], g, "secret");
+  ])("r1 토론에 들어가면 이 판 인물에 맞는 r1 공용 단서가 들어간다: %s", async (_, cast, extra) => {
+    const g = await newGame("r1i", past(), cast);
+    const now = new Date();
+    const r = await advancePhase(db, userIds[0], g, "r1i", now);
+    // 토론 끝 시각은 토론에 들어간 순간부터 라운드 시간 (#184)
     expect(r).toMatchObject({ ok: true, advanced: true, phase: "r1" });
+    expect(r).toHaveProperty("endsAt", endsAtFor("r1", now)!.toISOString());
     const { data } = await db.from("revealed_clues").select("clue_id, round").eq("game_id", g);
     expect(r1Always.length).toBeGreaterThan(0);
     expect((data ?? []).map((c) => c.clue_id).sort()).toEqual([...r1Always, ...extra].sort());
@@ -112,7 +119,7 @@ describe("advancePhase", () => {
   ])(
     "r3 에 들어가면 범인과 상관없이 r3 공용 단서 4개가 모두 생긴다: 범인 %s",
     async (seat, character) => {
-      const g = await newGame("r2", past());
+      const g = await newGame("r3i", past());
       await insert(db, "game_secrets", {
         game_id: g,
         culprit_player_id: players[seat].id,
@@ -120,7 +127,7 @@ describe("advancePhase", () => {
         culprit_character: character,
         ghost_trait: "t",
       });
-      const r = await advancePhase(db, userIds[0], g, "r2");
+      const r = await advancePhase(db, userIds[0], g, "r3i");
       expect(r).toMatchObject({ ok: true, advanced: true, phase: "r3" });
       expect(JSON.stringify(r)).not.toContain(players[seat].id);
       expect(JSON.stringify(r)).not.toContain(character);
@@ -133,6 +140,25 @@ describe("advancePhase", () => {
       expect((data ?? []).map((c) => c.clue_id).sort()).toEqual(r3Public);
     },
   );
+
+  it("r2 안내에 들어가면 희생자가 유령이 된다 (#184)", async () => {
+    const g = await newGame("r1", past());
+    await insert(db, "game_secrets", {
+      game_id: g,
+      culprit_player_id: players[0].id,
+      victim_player_id: players[3].id,
+      culprit_character: "fav",
+      ghost_trait: "t",
+    });
+    expect(await advancePhase(db, userIds[0], g, "r1")).toMatchObject({ phase: "r2i" });
+    const { data } = await db
+      .from("assignments")
+      .select("is_ghost")
+      .eq("game_id", g)
+      .eq("player_id", players[3].id)
+      .single();
+    expect(data?.is_ghost).toBe(true);
+  });
 
   it("참가자가 아니면 거절한다", async () => {
     const g = await newGame("secret", past());
@@ -150,7 +176,7 @@ describe("markReady", () => {
     expect(again).toMatchObject({ ok: true, ready: 1, total: 4 });
     for (const id of userIds.slice(1)) await markReady(db, id, g, "secret");
     const { data } = await db.from("games").select("phase").eq("id", g).single();
-    expect(data?.phase).toBe("r1");
+    expect(data?.phase).toBe("r1i");
   });
 
   it("intro 에서 모두 ready 하면 시간 전에 secret 으로 넘어간다 (마지막 두 명 동시)", async () => {
@@ -182,14 +208,16 @@ describe("markReady", () => {
     ]);
   });
 
-  it("r2 에서 유령은 분모와 누른 수에서 빠진다 (#53)", async () => {
-    const g = await newGame("r2", new Date(Date.now() + 60_000).toISOString());
+  it("r2 안내에서 유령을 빼고 산 사람이 모두 누르면 시간 전에 토론으로 (#53, #184)", async () => {
+    const g = await newGame("r2i", new Date(Date.now() + 60_000).toISOString());
     const ghost = players[3].id;
     await db.from("assignments").update({ is_ghost: true }).eq("game_id", g).eq("player_id", ghost);
     // 유령이 되기 전에 누른 것이 남아 있어도 세지 않는다
-    await insert(db, "readies", { game_id: g, player_id: ghost, phase: "r2" });
+    await insert(db, "readies", { game_id: g, player_id: ghost, phase: "r2i" });
     let last;
-    for (const id of userIds.slice(0, 3)) last = await markReady(db, id, g, "r2");
+    for (const id of userIds.slice(0, 3)) last = await markReady(db, id, g, "r2i");
     expect(last).toMatchObject({ ok: true, ready: 3, total: 3 });
+    const { data } = await db.from("games").select("phase").eq("id", g).single();
+    expect(data?.phase).toBe("r2");
   });
 });
