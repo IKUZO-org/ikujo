@@ -45,7 +45,6 @@ export function GameVideo({
   isHost = false,
   onEnded,
   onTime,
-  seekTo = null,
   fit = "contain",
   position,
   fallback = null,
@@ -58,11 +57,6 @@ export function GameVideo({
   onEnded?: (how: "ended" | "skipped") => void;
   /** 재생 중 시각(초)이 바뀔 때마다 (timeupdate). 영상 안 장면에 맞춰 소리를 낼 때 쓴다 */
   onTime?: (seconds: number) => void;
-  /**
-   * 트는 중이면 이 시각(초)으로 건너뛴다. 값이 바뀔 때마다 한 번, 앞으로만 (#141 오프닝 "다음").
-   * 이미 그 시각을 지났거나 트는 중이 아니면(이미 봄, 못 틂) 아무것도 하지 않는다
-   */
-  seekTo?: number | null;
   /**
    * 그래픽 영역에 넣는 방식. 기본은 통째로 보이기(contain, ART.md §12, RULES.md §3, #106).
    * 라운드 2, 3만 예외로 꽉 채우기(cover)를 넘긴다 (#143)
@@ -135,15 +129,6 @@ export function GameVideo({
   useEffect(() => {
     if (ref.current) ref.current.muted = !wantSound;
   }, [wantSound]);
-
-  // 바깥(오프닝 "다음")이 장면을 넘기면 영상도 그 장면으로 건너뛴다 (#141). 트는 중일 때만, 앞으로만
-  useEffect(() => {
-    const v = ref.current;
-    if (seekTo === null || !v || status !== "playing") return;
-    if (v.currentTime < seekTo) v.currentTime = seekTo;
-    // status 가 바뀔 때는 다시 건너뛰지 않는다: seekTo 가 바뀔 때만
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seekTo]);
 
   function fail() {
     // 이미 본 영상의 마지막 장면을 못 불러온 것은 알리지 않는다: 뒤에 이어지는 소리가 또 나지 않게
