@@ -21,7 +21,7 @@ import { useTalk } from "@/lib/use-talk";
 import { leaveRoom } from "@/server/actions/leave-room";
 import { startGame } from "@/server/actions/start-game";
 import type { RoomState } from "@/server/rooms/core";
-import { CharacterCard } from "./character-card";
+import { CharacterArt, CharacterCard, CharacterDetails } from "./character-card";
 import { Ghost } from "./ghost";
 import { useGhostCover } from "./ghost-covers";
 import { Opening } from "./opening";
@@ -100,6 +100,16 @@ export function RoomView() {
       remainingMs={remainingMs}
       talking={talk.talking}
       dead={isGhost}
+      // 인물 카드 단계가 끝난 뒤부터 이름을 눌러 내 카드를 다시 본다 (#230). 내용은 getMine 결과만
+      card={
+        mine && step > secretStep
+          ? {
+              art: <CharacterArt id={mine.character.id} />,
+              details: <CharacterDetails mine={mine} />,
+            }
+          : undefined
+      }
+      hintKey={game ? `last-one:card-hint:${game.id}` : null}
     />
   );
 
