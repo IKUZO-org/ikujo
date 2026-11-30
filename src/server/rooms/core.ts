@@ -5,6 +5,7 @@ import type { RoomSignal } from "@/lib/realtime";
 import { nicknameSchema, roomCodeSchema, roomIdSchema } from "@/lib/schemas";
 import type { Scenario } from "@/lib/scenario/schema";
 import { chooseAssignment, type AssignModel } from "../assign-ai";
+import { endsAtFor } from "../phase";
 import {
   UniqueViolation,
   type GameRow,
@@ -15,8 +16,6 @@ import {
 
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 6;
-// intro 길이 3분 `제안` (spec §1.1). 단계 표는 단계 6 phase.ts 로 옮긴다
-const INTRO_MS = 3 * 60 * 1000;
 
 // 안내 문구. 입장 오류는 spec S-02 표 그대로 (AC-011)
 export const MSG = {
@@ -264,8 +263,8 @@ async function beginGame(
     timeoutMs: deps.assignTimeoutMs,
     previousCulprit,
   });
-  // 타이머는 배정이 끝난 뒤부터 (AI 가 오래 걸려도 intro 3분을 다 쓴다)
-  const endsAt = new Date(deps.now().getTime() + INTRO_MS).toISOString();
+  // 타이머는 배정이 끝난 뒤부터 (AI 가 오래 걸려도 intro 시간을 다 쓴다)
+  const endsAt = endsAtFor("intro", deps.now())!.toISOString();
   const game = await store.createGame({
     roomId,
     playerCount: players.length,

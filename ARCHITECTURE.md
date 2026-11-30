@@ -56,7 +56,15 @@ tests/                      단위, RLS(두 사용자 세션), 단계 진행
 - 마이그레이션은 번호 순서로 추가만 한다. 머지된 마이그레이션 파일은 고치지 않는다
 - RLS 테스트는 두 사용자 세션으로 서로의 `assignments`, `votes`, `game_secrets` 를 읽어 0줄 (AC-030)
 - 정기 작업은 Supabase `pg_cron` 이 DB 함수를 부른다. 함수는 security definer 이고 앱 역할(anon, authenticated, service_role)에는 실행 권한을 주지 않는다. 외부에서 부르는 주소와 비밀 값이 없다
-- 원격 Supabase 에 `pg_cron` 확장이 켜져 있어야 한다
+- 원격 Supabase 는 둘이다. ref 와 키 값은 여기 쓰지 않는다
+
+| 원격 DB | 쓰는 배포 |
+| --- | --- |
+| 프로덕션 | Vercel Production 배포 |
+| 프리뷰 `ikujo-preview` | Vercel Preview 배포 (`develop`, 모든 PR) |
+
+- 새 마이그레이션은 프리뷰 DB 에 먼저, 프로덕션 DB 에 나중에 손으로 적용한다. 두 DB 의 마이그레이션 목록을 같게 둔다
+- 원격 DB 는 둘 다 `pg_cron` 확장과 익명 로그인(Authentication, FR-003)을 켜야 한다. 로컬 `supabase/config.jsonc` 는 원격에 적용되지 않는다
 
 | job | 언제 | 하는 일 |
 | --- | --- | --- |
@@ -67,8 +75,11 @@ tests/                      단위, RLS(두 사용자 세션), 단계 진행
 | --- | --- |
 | 단계 규칙, 집계, 배정 검사 | 순수 함수 단위 테스트 (vitest) |
 | 권한 | 로컬 Supabase(`supabase start`) + 두 세션 RLS 테스트 |
-| 여러 폰 | 브라우저 창 3개 이상(390×844)으로 같은 방. 단계가 2초 안에 같이 바뀌는지 (NFR-001) |
+| 여러 폰 | 머지 전: 로컬에서 브라우저 창 3개 이상(390×844)으로 같은 방. 요청 횟수와 순서를 본다. 머지 뒤: `develop` 프리뷰(고정 주소)를 손으로 열어 단계가 2초 안에 같이 바뀌는지 본다 (NFR-001). PR 마다 생기는 프리뷰는 확인에 쓰지 않는다 |
+| 단계 시간 | 프리뷰는 짧다: 오프닝 1분, 인물 카드 40초, 라운드 1분 30초, 투표 45초, 재투표 30초 (`src/server/phase.ts`, #152). 원래 시간은 로컬(`PHASE_TIME` 없이)이나 프로덕션에서 본다. 장소 소리가 끝 무렵 배경음으로 바뀌는 것(남은 3분)도 원래 시간에서 본다 |
 | 다시 열기 | 라운드 중 새로 고침 → 같은 단계, 내 단서 (AC-NFR-002) |
+
+로컬에서 짧은 시간으로 돌리려면 `.env.local` 에 `PHASE_TIME=short` 를 넣는다. 프로덕션 배포(Vercel `VERCEL_ENV=production`)는 이 값이 있어도 원래 시간이다.
 
 PR 전에 `npm run typecheck && npm run lint && npm test`.
 
