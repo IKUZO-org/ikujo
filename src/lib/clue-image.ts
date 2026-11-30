@@ -2,7 +2,7 @@
 // 같은 그림을 여러 단서가 같이 쓰므로 그림에는 누구 것인지, 어디서 나왔는지가 없다. 그건 단서 글이 말한다.
 // 화면에 넣을 때는 잘리지 않게 전체가 보이게(object-contain) 넣는다 (clues.md §2 잘리지 않게 3번).
 // 못 불러와도 단서 글만으로 게임이 돌아가야 한다 (NFR-007, PRD §24).
-// TODO(#157): o-island-map 의 장소 이름 SVG, r-original 의 카메라 원본 표시(ART.md §12)는 화면에 붙일 때 얹는다.
+// r-original 에는 카메라 원본 표시(ART.md §12)를 그림에 얹었다 (#204, scripts/art/background.py camera). 섬 약도 이름표는 #190
 
 /** 그림 ID → 그 그림을 쓰는 단서 ID */
 export const CLUE_IMAGES = {
