@@ -59,7 +59,8 @@ export function Ghost({
     <GameScreen
       isPrivate
       top={top}
-      graphic={shown ? <GameImage src="/images/ghost-r2.webp" /> : reveal.cover}
+      graphic={shown && <GameImage src="/images/ghost-r2.webp" />}
+      cover={!shown && reveal.cover}
       bottom={
         <>
           {whispered && (

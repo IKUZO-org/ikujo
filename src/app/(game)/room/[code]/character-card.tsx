@@ -60,7 +60,8 @@ export function CharacterCard({
     <GameScreen
       isPrivate
       top={top}
-      graphic={shown ? <CharacterArt id={mine.character.id} /> : cover}
+      graphic={shown && <CharacterArt id={mine.character.id} />}
+      cover={!shown && cover}
       bottom={
         <>
           <ErrorLine message={error} />
