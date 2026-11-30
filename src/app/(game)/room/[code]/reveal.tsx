@@ -5,10 +5,12 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
+import { CardImage } from "@/components/CardImage";
 import { Card, GameScreen } from "@/components/game";
 import { GameVideo } from "@/components/GameVideo";
 import { ErrorLine } from "@/components/Screen";
 import { showSplashOnNextHome } from "@/components/splash";
+import { characterImage } from "@/lib/character-image";
 import { playSound } from "@/lib/sound";
 import { leaveRoom } from "@/server/actions/leave-room";
 import { endRoom } from "@/server/actions/end-room";
@@ -74,7 +76,7 @@ export function Reveal({
     );
   }
 
-  const cards = buildCards(data);
+  const cards = buildCards(data, state.game?.characters ?? []);
   const last = cards.length; // 마지막 다음 칸이 카드 10 (다시 하기 / 홈으로)
   const at = Math.min(index, last);
   const connected = state.players.filter((p) => !p.left).length;
@@ -217,7 +219,12 @@ type RevealCard = { title: string; body: ReactNode; video?: VideoId };
 
 /** 카드 1~9. 맞춤 해설(8)이 없으면 뺀다. 범인이 나가 온 해설이면 3, 9 도 뺀다 (spec S-12).
  * 영상: 카드 1 엔딩 V-06 검거 성공 / V-07 방송 중단, 카드 7 과거 사고 V-09 (PLAN.md §1) */
-function buildCards({ body, personal }: Loaded): RevealCard[] {
+// 해설 카드에 붙이는 인물 썸네일 (#194). Who 에는 인물 표기 전체만 있어 공용 인물 표(#180)에서 이름과 역할로 찾는다
+type Characters = NonNullable<RoomState["game"]>["characters"];
+const characterIdOf = (w: Who, chars: Characters) =>
+  chars.find((c) => `${c.role} ${c.name}` === w.character)?.id ?? "";
+
+function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[] {
   const cards: RevealCard[] = [
     {
       title: body.ending.text,
@@ -341,7 +348,18 @@ function buildCards({ body, personal }: Loaded): RevealCard[] {
       ) : (
         <List>
           {body.solvers.map((w) => (
-            <Card key={w.nickname}>{name(w)}</Card>
+            <Card key={w.nickname}>
+              <span className="flex flex-col items-center gap-(--space-2)">
+                <span className="w-24">
+                  <CardImage
+                    src={characterImage(characterIdOf(w, chars), "thumb")}
+                    ratio="1 / 1"
+                    sizes="96px"
+                  />
+                </span>
+                {name(w)}
+              </span>
+            </Card>
           ))}
         </List>
       ),

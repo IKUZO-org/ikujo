@@ -22,8 +22,10 @@ import {
   Toast,
   usePrivateReveal,
 } from "@/components/game";
+import { CardImage } from "@/components/CardImage";
 import { GameImage } from "@/components/GameImage";
 import { GameVideo } from "@/components/GameVideo";
+import { clueImage } from "@/lib/clue-image";
 import { groupLines, splitClue, type ClueLine } from "@/lib/clue-text";
 import { readItem, writeItem } from "@/lib/session-item";
 import { vibrate } from "@/lib/settings";
@@ -261,7 +263,7 @@ function ClueCards({ clues }: { clues: Clue[] }) {
   return (
     <ul className="flex w-full flex-col gap-(--space-2)">
       {clues.map((c) => (
-        <ClueCard key={c.id} text={c.text} />
+        <ClueCard key={c.id} id={c.id} text={c.text} />
       ))}
     </ul>
   );
@@ -269,12 +271,25 @@ function ClueCards({ clues }: { clues: Clue[] }) {
 
 // 단서 하나 = 카드 하나: [제목] 은 칩, 나머지는 본문. 시간으로 시작하는 줄이 이어지면 타임라인 (#182).
 // 타임라인만 점과 시간을 맞추려고 왼쪽 정렬한다 (DESIGN.md 원칙 3 의 예외)
-function ClueCard({ text }: { text: string }) {
+// 단서 그림 (#194, docs/art/clues.md): 카드 맨 위에 5:4 자리. 그림은 세로 2:3 이고 물건은 세로 23~77% 안전 상자 안이라
+// 5:4 로 가운데를 잘라도 물건이 남는다. 섬 약도(이름표가 위아래까지)와 미션 영상(녹화 테두리가 가장자리에)은 전체 보이기
+const CLUE_IMAGE_WHOLE = ["o-island-map", "o-mission-video"];
+
+function ClueCard({ id, text }: { id: string; text: string }) {
   const { title, lines } = splitClue(text);
   const blocks = groupLines(lines);
+  const src = clueImage(id);
   return (
     <Card>
       <span className="flex flex-col items-center gap-(--space-2)">
+        {src && (
+          <CardImage
+            src={src}
+            ratio="5 / 4"
+            fit={CLUE_IMAGE_WHOLE.some((n) => src.includes(n)) ? "contain" : "cover"}
+            sizes="400px"
+          />
+        )}
         {title && <Chip>{title}</Chip>}
         {blocks.map((b, i) =>
           b[0].time === null ? (
