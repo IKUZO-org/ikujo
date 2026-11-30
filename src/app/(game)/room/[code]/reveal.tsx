@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { CardImage } from "@/components/CardImage";
-import { BalancedLines, Card, GameScreen } from "@/components/game";
+import { Card, GameScreen, PrettyLines } from "@/components/game";
 import { GameImage } from "@/components/GameImage";
 import { GameVideo } from "@/components/GameVideo";
 import { ErrorLine } from "@/components/Screen";
@@ -217,11 +217,11 @@ function Text({ children }: { children: ReactNode }) {
   return <p className="text-(length:--text-md) whitespace-pre-line">{children}</p>;
 }
 
-// 여러 줄 문단(동기, 결정적 실수, 3주 차 사고)만 왼쪽 정렬. 이름, 한 줄 글은 가운데 (#202)
+// Card 의 left 와 같은 기준 (#202)
 function LeftText({ text }: { text: string }) {
   return (
     <p className="w-full text-left text-(length:--text-md)">
-      <BalancedLines text={text} />
+      <PrettyLines text={text} />
     </p>
   );
 }
@@ -271,7 +271,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
       body: (
         <>
           <Text>{name(body.culprit.who)}</Text>
-          <LeftText text={body.culprit.motive} />
+          <Text>{body.culprit.motive}</Text>
         </>
       ),
     },
@@ -319,7 +319,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
             ))}
           </List>
           <p className="text-(length:--text-sm) text-(--color-text-muted)">범인의 결정적 실수</p>
-          <LeftText text={body.mistake} />
+          <Text>{body.mistake}</Text>
         </>
       ),
     },
@@ -351,8 +351,8 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
         <List>
           {body.redHerrings.map((r) => (
             <Card key={r.clue} left>
-              <BalancedLines text={r.clue} />
-              <span className="block text-balance text-(--color-text-muted)">
+              <PrettyLines text={r.clue} />
+              <span className="block text-pretty text-(--color-text-muted)">
                 {r.suspect}: {r.truth}
               </span>
             </Card>
