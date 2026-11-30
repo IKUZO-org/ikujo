@@ -67,7 +67,7 @@ export function GameVideo({
   /** 재생 중 시각(초)이 바뀔 때마다 (timeupdate). 영상 안 장면에 맞춰 소리를 낼 때 쓴다 */
   onTime?: (seconds: number) => void;
   /**
-   * 트는 중에 재생 시각이 STALL_MS 동안 늘지 않으면 true, 다시 흐르면 false (#198 오프닝).
+   * 트는 중에 재생 시각이 STALL_MS(처음 흐르기 전에는 START_STALL_MS) 동안 늘지 않으면 true, 다시 흐르면 false (#198 오프닝).
    * 네트워크가 끊기거나 다른 앱에 다녀와 멈춘 채일 때 바깥이 버튼을 보여 주게. 주지 않으면 살피지 않는다
    */
   onStall?: (stalled: boolean) => void;
@@ -168,7 +168,7 @@ export function GameVideo({
     // 다른 앱에 다녀와 멈춘 채면 돌아왔을 때 한 번 다시 틀어 본다. 막히면(iOS 등) 위 멈춤 살피기가 버튼을 보여 준다
     const onVisible = () => {
       if (document.visibilityState !== "visible") return;
-      // 숨어 있던 동안은 재지 않는다: 돌아오자마자 멈춤으로 보고 버튼이 번쩍이지 않게
+      // 돌아온 때부터 다시 잰다: 숨은 동안 흐른 시간 때문에 버튼이 바로 뜨지 않게
       since = Date.now();
       if (v.paused && !v.ended) v.play().catch(() => {});
     };
