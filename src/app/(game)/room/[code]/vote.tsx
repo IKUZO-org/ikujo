@@ -10,25 +10,24 @@ import { GameScreen } from "@/components/game";
 import { ErrorLine } from "@/components/Screen";
 import { playSound } from "@/lib/sound";
 import { vote } from "@/server/actions/vote";
-import type { GameState, RoomState, VoteState } from "@/server/rooms/core";
+import type { GameState, VoteState } from "@/server/rooms/core";
+import { CharacterLabel } from "./character-label";
 
 export function Vote({
   game,
   vote: v,
-  players,
   top,
   reload,
 }: {
   game: GameState;
   vote: VoteState;
-  players: RoomState["players"];
   top: ReactNode;
   reload: (since?: number) => Promise<void>;
 }) {
   const [picked, setPicked] = useState<string | null>(v.myChangeableTarget);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
-  const name = new Map(players.map((p) => [p.id, p.nickname]));
+  const character = new Map(game.characters.map((c) => [c.playerId, c]));
   const revote = game.phase === "revote";
   // revote 는 동점자만, vote 는 후보 + 흐린 유령 칸 (DESIGN.md §6 투표 칸)
   const tiles = [
@@ -106,10 +105,10 @@ export function Vote({
                   aria-hidden
                   className="aspect-square w-full rounded-(--radius-sm) bg-(--color-surface)"
                 />
-                <span className="text-(length:--text-md) font-bold">
-                  {name.get(id) ?? ""}
-                  {ghost && <span className="text-(--color-text-muted)"> 유령</span>}
-                </span>
+                <CharacterLabel c={character.get(id)} />
+                {ghost && (
+                  <span className="text-(length:--text-sm) text-(--color-text-muted)">유령</span>
+                )}
                 {on && <CheckCircle />}
               </button>
             </li>

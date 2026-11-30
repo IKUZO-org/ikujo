@@ -10,6 +10,7 @@ import { Button } from "@/components/Button";
 import { Chip, GameScreen, usePrivateReveal } from "@/components/game";
 import { ErrorLine } from "@/components/Screen";
 import { characterImage } from "@/lib/character-image";
+import { splitCharacterName } from "@/lib/scenario/character-name";
 import { playSound } from "@/lib/sound";
 import { ready } from "@/server/actions/phase";
 import type { MineState } from "@/server/reads";
@@ -21,22 +22,29 @@ export function CharacterCard({
   isHost,
   top,
   reload,
+  onOpen,
 }: {
   game: GameState;
   mine: MineState | null;
   isHost: boolean;
   top: ReactNode;
   reload: (since?: number) => Promise<void>;
+  /** 카드를 처음 열었을 때. 상단 바가 이때부터 내 이름을 보인다 (#171) */
+  onOpen: () => void;
 }) {
   const { open, cover } = usePrivateReveal();
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const done = game.ready.mine;
   const shown = open && mine !== null;
+  const who = mine ? splitCharacterName(mine.character.name) : null;
   // 누르는 순간에 낸다. 내용(범인 여부)이 오기 전이라 소리로 구별되지 않는다
   useEffect(() => {
     if (open) playSound("ch-01", { isHost });
   }, [open, isHost]);
+  useEffect(() => {
+    if (open) onOpen();
+  }, [open, onOpen]);
 
   function confirm() {
     setError(null);
@@ -71,8 +79,8 @@ export function CharacterCard({
     >
       {shown ? (
         <>
-          <p className="text-(length:--text-md) text-(--color-text-muted)">당신은</p>
-          <h2 className="text-(length:--text-2xl) font-extrabold">{mine.character.name}</h2>
+          <p className="text-(length:--text-md) text-(--color-text-muted)">당신은 {who?.role}</p>
+          <h2 className="text-(length:--text-2xl) font-extrabold">{who?.name}</h2>
           <p className="text-(length:--text-md) text-(--color-text-muted)">
             {mine.character.intro}
           </p>

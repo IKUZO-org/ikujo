@@ -5,13 +5,15 @@
 // 읽기와 room:{id} 신호 구독은 useRoomState 가 한다. 신호에는 비밀이 없다 (data §5)
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { GameScreen, Toast } from "@/components/game";
 import { ErrorLine, Screen } from "@/components/Screen";
 import { copyText, systemShowsCopyNotice } from "@/lib/copy-text";
 import { playSound } from "@/lib/sound";
+import { splitCharacterName } from "@/lib/scenario/character-name";
 import { useMine } from "@/lib/use-mine";
+import { PHASES } from "@/server/phase";
 import { useRoomSound } from "@/lib/use-room-sound";
 import { useRoomState } from "@/lib/use-room-state";
 import { useTalk } from "@/lib/use-talk";
@@ -32,7 +34,7 @@ const MAX_PLAYERS = 6;
 const WHISPER_POLL_MS = 10_000;
 const COPY_TOAST_MS = 3000; // DESIGN.md §6 Toast "3초 뒤 사라짐"
 
-export function RoomView({ title }: { title: string }) {
+export function RoomView() {
   const { code } = useParams<{ code: string }>();
   const router = useRouter();
   const { state, version, error: loadError, reload: load, remainingMs } = useRoomState(code);
@@ -56,6 +58,15 @@ export function RoomView({ title }: { title: string }) {
   const roundKey = game?.round && !isGhost ? `${game.id}:${game.phase}` : null;
   const allReady = !!game && game.ready.total > 0 && game.ready.count >= game.ready.total;
   const talk = useTalk(roundKey, allReady);
+  // 상단 바 내 이름은 인물 카드를 열어 본 뒤부터 (#171). 새로 고침하면 열었는지 잊으니 확인 완료(ready)로도 본다
+  const [cardOpenedFor, setCardOpenedFor] = useState<string | null>(null);
+  const step = game ? (PHASES as readonly string[]).indexOf(game.phase) : -1;
+  const secretStep = PHASES.indexOf("secret");
+  const cardSeen =
+    !!game &&
+    (step > secretStep || (step === secretStep && (game.ready.mine || cardOpenedFor === game.id)));
+  const gameId = game?.id ?? null;
+  const onCardOpen = useCallback(() => setCardOpenedFor(gameId), [gameId]);
 
   if (loadError) {
     // 방장이 해설에서 홈으로(endRoom)를 누르면 방이 닫혀 다시 읽기가 "없는 방"이 된다.
@@ -80,7 +91,8 @@ export function RoomView({ title }: { title: string }) {
 
   const top = (
     <PhaseBar
-      title={title}
+      // 내 인물 이름만 (#171). 배정 전과 카드를 열기 전에는 비운다
+      characterName={mine && cardSeen ? splitCharacterName(mine.character.name).name : ""}
       phase={game?.phase ?? null}
       remainingMs={remainingMs}
       talking={talk.talking}
@@ -115,6 +127,7 @@ export function RoomView({ title }: { title: string }) {
           isHost={state.me.isHost}
           top={top}
           reload={load}
+          onOpen={onCardOpen}
         />
       );
     case "r1":
@@ -160,7 +173,6 @@ export function RoomView({ title }: { title: string }) {
           key={`${game.id}:${game.phase}`}
           game={game}
           vote={game.vote}
-          players={state.players}
           top={top}
           reload={load}
         />

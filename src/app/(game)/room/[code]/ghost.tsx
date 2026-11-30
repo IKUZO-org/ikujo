@@ -12,6 +12,7 @@ import { ErrorLine } from "@/components/Screen";
 import { haunt, whisper } from "@/server/actions/ghost";
 import type { MineState } from "@/server/reads";
 import type { GameState, RoomState } from "@/server/rooms/core";
+import { CharacterLabel } from "./character-label";
 
 const MAX_BODY = 80; // spec S-10 `제안` 1~80자
 
@@ -82,7 +83,13 @@ export function Ghost({
       )}
 
       {open === "whisper" && (
-        <WhisperSheet gameId={game.id} alive={alive} onClose={close} reload={reload} />
+        <WhisperSheet
+          gameId={game.id}
+          alive={alive}
+          characters={game.characters}
+          onClose={close}
+          reload={reload}
+        />
       )}
       {open === "haunt" && <HauntSheet gameId={game.id} onClose={close} reload={reload} />}
     </GameScreen>
@@ -94,15 +101,18 @@ export function Ghost({
 function WhisperSheet({
   gameId,
   alive,
+  characters,
   onClose,
   reload,
 }: {
   gameId: string;
   alive: RoomState["players"];
+  characters: GameState["characters"];
   onClose: () => void;
   reload: (since?: number) => Promise<void>;
 }) {
   const [to, setTo] = useState<string | null>(null);
+  const byPlayer = new Map(characters.map((c) => [c.playerId, c]));
   const [body, setBody] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
@@ -140,7 +150,7 @@ function WhisperSheet({
                   : "border-[1.5px] border-(--color-border) text-(--color-text-muted)"
               }`}
             >
-              {p.nickname}
+              <CharacterLabel c={byPlayer.get(p.id)} />
             </button>
           );
         })}
