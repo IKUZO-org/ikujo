@@ -168,7 +168,7 @@ export function Chip({ children }: { children: ReactNode }) {
 /**
  * 잠깐 떴다 사라지는 알림 (§6 Toast 모양): surface 면, radius-md, text-md, shadow-overlay.
  * 자리: §6 은 "상단 바 바로 아래"지만, 라운드의 "이제 이야기를 나눠 보세요"는 요청에 따라 주요 버튼 바로 위에 띄운다 (#138).
- * 부르는 쪽의 relative 상자 위쪽 바깥에 겹쳐 뜬다 (아래 글과 버튼을 밀지 않게).
+ * 부르는 쪽의 relative 상자 위쪽 바깥에 겹쳐 뜬다 (아래 글과 버튼을 밀지 않게). side="top" 이면 §6 대로 화면 맨 위 상단 바 바로 아래에 고정해 띄운다.
  * 언제 없앨지는 부르는 쪽이 정한다 (3초). 누르는 것을 막지 않는다
  */
 export function Toast({
@@ -176,15 +176,19 @@ export function Toast({
   side = "above",
 }: {
   children: ReactNode;
-  /** 부르는 쪽 상자의 위(above) 또는 아래(below)에 겹쳐 뜬다. 대기실 방 코드 복사는 아래 (#145) */
-  side?: "above" | "below";
+  /** 부르는 쪽 상자의 위(above)에 겹쳐 뜨거나, 화면 맨 위 상단 바 바로 아래(top)에 뜬다. 대기실 방 코드 복사는 top (#172) */
+  side?: "above" | "top";
 }) {
-  const place = side === "above" ? "bottom-full mb-(--space-2)" : "top-full mt-(--space-2)";
+  // top: Screen 상단 바 높이(h-13) + 안전 영역 아래
+  const place =
+    side === "above"
+      ? "absolute bottom-full mb-(--space-2)"
+      : "fixed top-[calc(env(safe-area-inset-top)+var(--spacing)*13+var(--space-2))]";
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`screen-enter pointer-events-none absolute inset-x-0 z-30 flex justify-center ${place}`}
+      className={`screen-enter pointer-events-none inset-x-0 z-30 flex justify-center ${place}`}
     >
       <p className="rounded-(--radius-md) bg-(--color-surface) px-(--space-4) py-(--space-3) text-center text-(length:--text-md) font-bold text-(--color-text) shadow-(--shadow-overlay)">
         {children}
