@@ -8,6 +8,7 @@ import { Button } from "@/components/Button";
 import { Card, GameScreen } from "@/components/game";
 import { GameVideo } from "@/components/GameVideo";
 import { ErrorLine } from "@/components/Screen";
+import { showSplashOnNextHome } from "@/components/splash";
 import { playSound } from "@/lib/sound";
 import { leaveRoom } from "@/server/actions/leave-room";
 import { endRoom } from "@/server/actions/end-room";
@@ -129,7 +130,10 @@ export function Reveal({
                     state.me.isHost
                       ? endRoom({ roomId: state.roomId })
                       : leaveRoom({ roomId: state.roomId }),
-                  () => router.push("/"),
+                  () => {
+                    showSplashOnNextHome();
+                    router.push("/");
+                  },
                 )
               }
             >
