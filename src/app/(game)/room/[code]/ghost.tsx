@@ -3,9 +3,11 @@
 // 개인 화면: 범인의 흐릿한 특징(getMine, 유령 본인만) + 속삭이기 + 출몰하기 (DESIGN.md §4 나만 보기, 가리기).
 // 속삭임은 라운드당 1번 (OQ-005 임시 결정, spec §9), 출몰은 판에 1번 (AC-053). 막는 것은 서버가 한다.
 // 유령은 준비 완료를 누르지 않는다: 라운드는 타이머로만 넘어간다 (OQ-007)
+// 눌러서 보기 뒤 그래픽 영역: 정지 그림 ghost-r2 (흐릿한 복도와 지나간 흔적. 사람 모양은 그리지 않는다, BR-006, #158)
 import { useCallback, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Chip, GameScreen, Sheet, usePrivateReveal } from "@/components/game";
+import { GameImage } from "@/components/GameImage";
 import { ErrorLine } from "@/components/Screen";
 import { haunt, whisper } from "@/server/actions/ghost";
 import type { MineState } from "@/server/reads";
@@ -42,7 +44,7 @@ export function Ghost({
     <GameScreen
       isPrivate
       top={top}
-      graphic={shown ? undefined : reveal.cover}
+      graphic={shown ? <GameImage src="/images/ghost-r2.webp" /> : reveal.cover}
       bottom={
         <>
           {whispered && (
