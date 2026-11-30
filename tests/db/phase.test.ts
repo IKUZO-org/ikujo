@@ -20,9 +20,15 @@ let userIds: string[];
 let players: Row[];
 let roomId: string;
 
+const DEFAULT_CAST = ["fav", "villain", "athlete", "writer"];
+
 const past = () => new Date(Date.now() - 1000).toISOString();
 
-async function newGame(phase: string, endsAt: string | null): Promise<string> {
+async function newGame(
+  phase: string,
+  endsAt: string | null,
+  cast: string[] = DEFAULT_CAST,
+): Promise<string> {
   const [game] = await insert<Row>(db, "games", {
     room_id: roomId,
     player_count: 4,
@@ -38,7 +44,7 @@ async function newGame(phase: string, endsAt: string | null): Promise<string> {
     players.map((x, i) => ({
       game_id: game.id,
       player_id: x.id,
-      character_id: ["fav", "villain", "athlete", "writer"][i],
+      character_id: cast[i],
       secret_id: "s",
       alibi_id: "a",
       is_culprit: false,
@@ -81,34 +87,52 @@ describe("advancePhase", () => {
     expect(data?.phase).toBe("r1");
   });
 
-  it("r1 에 들어가면 r1 공용 단서가 revealed_clues 에 들어간다", async () => {
-    const g = await newGame("secret", past());
+  // needs 인물이 판에 없으면 그 단서는 빠지고, 있으면 열린다 (D-033)
+  // c-r1-15 는 influencer, c-r1-16 은 medic 이 있어야 연다
+  const r1Always = scenario.clues
+    .filter((c) => c.round === 1 && c.visibility === "public" && !("needs" in c))
+    .map((c) => c.id);
+  it.each([
+    ["needs 인물이 없는 판", DEFAULT_CAST, []],
+    ["influencer 가 있는 판", ["fav", "villain", "athlete", "influencer"], ["c-r1-15"]],
+  ])("r1 에 들어가면 이 판 인물에 맞는 r1 공용 단서가 들어간다: %s", async (_, cast, extra) => {
+    const g = await newGame("secret", past(), cast);
     const r = await advancePhase(db, userIds[0], g, "secret");
     expect(r).toMatchObject({ ok: true, advanced: true, phase: "r1" });
     const { data } = await db.from("revealed_clues").select("clue_id, round").eq("game_id", g);
-    const expected = scenario.clues
-      .filter((c) => c.round === 1 && c.visibility === "public")
-      .map((c) => c.id);
-    expect(expected.length).toBeGreaterThan(0);
-    expect((data ?? []).map((c) => c.clue_id).sort()).toEqual(expected.sort());
+    expect(r1Always.length).toBeGreaterThan(0);
+    expect((data ?? []).map((c) => c.clue_id).sort()).toEqual([...r1Always, ...extra].sort());
     expect((data ?? []).every((c) => c.round === 1)).toBe(true);
   });
 
-  it("r3 에 들어가면 범인을 가리키는 공용 단서 하나만 생긴다", async () => {
-    const g = await newGame("r2", past());
-    await insert(db, "game_secrets", {
-      game_id: g,
-      culprit_player_id: players[0].id,
-      victim_player_id: players[1].id,
-      culprit_character: "villain",
-      ghost_trait: "t",
-    });
-    const r = await advancePhase(db, userIds[0], g, "r2");
-    expect(r).toMatchObject({ ok: true, advanced: true, phase: "r3" });
-    expect(JSON.stringify(r)).not.toContain("villain");
-    const { data } = await db.from("revealed_clues").select("clue_id").eq("game_id", g);
-    expect((data ?? []).map((c) => c.clue_id)).toEqual(["c-r3-02"]);
-  });
+  // 범인이 누구든 같은 4개 (D-034)
+  it.each([
+    [0, "fav"],
+    [2, "athlete"],
+  ])(
+    "r3 에 들어가면 범인과 상관없이 r3 공용 단서 4개가 모두 생긴다: 범인 %s",
+    async (seat, character) => {
+      const g = await newGame("r2", past());
+      await insert(db, "game_secrets", {
+        game_id: g,
+        culprit_player_id: players[seat].id,
+        victim_player_id: players[1].id,
+        culprit_character: character,
+        ghost_trait: "t",
+      });
+      const r = await advancePhase(db, userIds[0], g, "r2");
+      expect(r).toMatchObject({ ok: true, advanced: true, phase: "r3" });
+      expect(JSON.stringify(r)).not.toContain(players[seat].id);
+      expect(JSON.stringify(r)).not.toContain(character);
+      const { data } = await db.from("revealed_clues").select("clue_id").eq("game_id", g);
+      const r3Public = scenario.clues
+        .filter((c) => c.round === 3 && c.visibility === "public")
+        .map((c) => c.id)
+        .sort();
+      expect(r3Public).toHaveLength(4);
+      expect((data ?? []).map((c) => c.clue_id).sort()).toEqual(r3Public);
+    },
+  );
 
   it("참가자가 아니면 거절한다", async () => {
     const g = await newGame("secret", past());
