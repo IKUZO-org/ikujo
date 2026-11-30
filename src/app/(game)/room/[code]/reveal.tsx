@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { CardImage } from "@/components/CardImage";
-import { Card, GameScreen } from "@/components/game";
+import { BalancedLines, Card, GameScreen } from "@/components/game";
 import { GameImage } from "@/components/GameImage";
 import { GameVideo } from "@/components/GameVideo";
 import { ErrorLine } from "@/components/Screen";
@@ -213,13 +213,15 @@ export function Reveal({
 // 인물(역할과 이름)을 앞에, 실제 사람(닉네임)을 뒤에 (#173)
 const name = (w: Who) => `${w.character} (${w.nickname})`;
 
-// left: 여러 줄 문단(동기, 결정적 실수, 3주 차 사고)만 왼쪽 정렬. 이름, 한 줄 글은 가운데 (#202)
-function Text({ children, left = false }: { children: ReactNode; left?: boolean }) {
+function Text({ children }: { children: ReactNode }) {
+  return <p className="text-(length:--text-md) whitespace-pre-line">{children}</p>;
+}
+
+// 여러 줄 문단(동기, 결정적 실수, 3주 차 사고)만 왼쪽 정렬. 이름, 한 줄 글은 가운데 (#202)
+function LeftText({ text }: { text: string }) {
   return (
-    <p
-      className={`text-(length:--text-md) whitespace-pre-line ${left ? "w-full text-left text-pretty" : ""}`}
-    >
-      {children}
+    <p className="w-full text-left text-(length:--text-md)">
+      <BalancedLines text={text} />
     </p>
   );
 }
@@ -269,7 +271,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
       body: (
         <>
           <Text>{name(body.culprit.who)}</Text>
-          <Text left>{body.culprit.motive}</Text>
+          <LeftText text={body.culprit.motive} />
         </>
       ),
     },
@@ -317,7 +319,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
             ))}
           </List>
           <p className="text-(length:--text-sm) text-(--color-text-muted)">범인의 결정적 실수</p>
-          <Text left>{body.mistake}</Text>
+          <LeftText text={body.mistake} />
         </>
       ),
     },
@@ -349,9 +351,8 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
         <List>
           {body.redHerrings.map((r) => (
             <Card key={r.clue} left>
-              {r.clue}
-              <br />
-              <span className="text-(--color-text-muted)">
+              <BalancedLines text={r.clue} />
+              <span className="block text-balance text-(--color-text-muted)">
                 {r.suspect}: {r.truth}
               </span>
             </Card>
@@ -361,7 +362,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
     },
     {
       title: "3주 차 사고의 진실",
-      body: <Text left>{body.pastTruth}</Text>,
+      body: <LeftText text={body.pastTruth} />,
       // V-09 가 나오는 동안 RV-03 BGM 은 줄이지 않는다 (R-13 "개발과 정한다", `제안` #112):
       // 겹치면 앱 소리가 우선이고, V-09 소리는 멜로디 없이 밤바람과 파도만 작게 깔도록 만들어 피아노와 겹쳐도 된다.
       // 카드는 각자 금방 넘겨서 BGM 을 줄였다 키우면 그 사이 오르내림이 더 어수선하다

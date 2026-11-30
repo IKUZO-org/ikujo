@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import {
+  BalancedLines,
   Card,
   Chip,
   GameScreen,
@@ -295,7 +296,9 @@ function ClueCard({ id, text }: { id: string; text: string }) {
         {title && <Chip>{title}</Chip>}
         {blocks.map((b, i) =>
           b[0].time === null ? (
-            <span key={i}>{b.map((l) => l.text).join("\n")}</span>
+            <span key={i}>
+              <BalancedLines text={b.map((l) => l.text).join("\n")} />
+            </span>
           ) : (
             <Timeline key={i} lines={b} />
           ),
@@ -315,7 +318,7 @@ function Timeline({ lines }: { lines: ClueLine[] }) {
             {i < lines.length - 1 && <span className="w-px flex-1 bg-(--color-border)" />}
           </span>
           <span className="pb-(--space-2) font-bold tabular-nums">{l.time}</span>
-          <span className="min-w-0 flex-1 pb-(--space-2)">{l.text}</span>
+          <span className="min-w-0 flex-1 pb-(--space-2) text-balance">{l.text}</span>
         </li>
       ))}
     </ol>
