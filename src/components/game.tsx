@@ -7,8 +7,9 @@ import { Button } from "./Button";
 // 화면 틀 -----------------------------------------------------------------------
 
 /**
- * 게임 화면 틀 (§3): [나만 보기 띠] 상단 바 / 그래픽 영역(남는 높이) / 가운데 정렬 글 / 아래 고정 버튼.
- * 그래픽 영역은 어셋이 없으면 검정 그대로 둔다 (PRD §24). 글은 그래픽 위에 겹치지 않는다.
+ * 게임 화면 틀 (§3): [나만 보기 띠] 상단 바 / 그래픽(바탕 전체) 위에 가운데 정렬 글 / 아래 고정 버튼.
+ * 그래픽은 상단 바 아래부터 아래 버튼 조금 위까지 깔고, 글은 바탕색으로 가는 그라데이션 위에 얹는다 (#183, DESIGN.md 원칙 3과 다름).
+ * 그래픽이 없으면 그라데이션 없이 검정 그대로 둔다 (PRD §24).
  * isPrivate: 개인(비밀) 화면 표시. 5px 테두리 + 맨 위 "나만 보기" 띠 (§4). 범인에게도 같은 모양
  * 틀은 화면 높이(100dvh)에 고정하고 가운데만 스크롤한다. 상단 바와 아래 버튼은 늘 화면 안에 있다 (#169)
  * scrollKey: 바뀌면 가운데 스크롤을 맨 위로 돌린다 (라운드 탭 전환)
@@ -16,6 +17,7 @@ import { Button } from "./Button";
 export function GameScreen({
   top,
   graphic,
+  cover,
   children,
   bottom,
   isPrivate = false,
@@ -23,6 +25,8 @@ export function GameScreen({
 }: {
   top?: ReactNode;
   graphic?: ReactNode;
+  /** 개인 내용 가림 버튼 (usePrivateReveal). 그래픽 대신 글 위 빈 칸에 둔다 */
+  cover?: ReactNode;
   children: ReactNode;
   bottom?: ReactNode;
   isPrivate?: boolean;
@@ -36,21 +40,24 @@ export function GameScreen({
     <div className="relative flex h-dvh flex-col overflow-hidden bg-(--color-bg) text-(--color-text)">
       {isPrivate && <PrivateBand />}
       {top}
-      {/* 상단 바는 그대로 두고 본문과 버튼만 살짝 나타난다 (QA #136) */}
-      <main
-        ref={mainRef}
-        className="screen-enter flex min-h-0 flex-1 flex-col overflow-y-auto px-(--space-4)"
-      >
-        <div
-          aria-hidden={graphic ? undefined : true}
-          className="flex min-h-24 flex-1 bg-(--color-bg)"
-        >
-          {graphic}
-        </div>
-        <div className="flex shrink-0 flex-col items-center gap-(--space-2) pt-(--space-4) pb-(--space-3) text-center">
-          {children}
-        </div>
-      </main>
+      {/* 그래픽은 상단 바 아래~아래 버튼 위 전체에 깔고 제자리에 둔다. 글은 그 위에서만 스크롤된다 (#183) */}
+      <div className="relative min-h-0 flex-1">
+        {graphic && (
+          <div className="absolute inset-x-0 top-0 bottom-(--space-3) flex">{graphic}</div>
+        )}
+        {/* 상단 바는 그대로 두고 본문과 버튼만 살짝 나타난다 (QA #136) */}
+        <main ref={mainRef} className="screen-enter absolute inset-0 flex flex-col overflow-y-auto">
+          {/* 가림 버튼은 글 위 빈 칸에 둔다: 글이 길어도 가려지지 않고, 빈 칸을 끌어도 글이 스크롤된다 */}
+          <div className="flex min-h-24 flex-1">{cover}</div>
+          <div
+            className={`flex shrink-0 flex-col items-center gap-(--space-2) px-(--space-4) pb-(--space-3) text-center ${
+              graphic ? "bg-(image:--graphic-fade) pt-(--graphic-fade-height)" : "pt-(--space-4)"
+            }`}
+          >
+            {children}
+          </div>
+        </main>
+      </div>
       {bottom && (
         <div className="screen-enter flex shrink-0 flex-col gap-(--space-2) bg-(--color-bg) px-(--space-4) pt-(--space-3) pb-[max(env(safe-area-inset-bottom),var(--space-4))]">
           {bottom}

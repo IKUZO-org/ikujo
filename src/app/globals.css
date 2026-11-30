@@ -49,6 +49,18 @@
   --duration-base: 240ms;
 }
 
+/* @theme 밖에 두어 arbitrary 값으로만 써도 CSS 변수가 빠지지 않고 나온다 */
+:root {
+  /* 그래픽 위 글 바탕 (#183 제안, DESIGN.md §5 에 없는 토큰).
+     글 묶음 위쪽 높이만큼 투명에서 --color-bg 로 가고, 글 뒤는 --color-bg 그대로라 대비는 바탕과 같다 */
+  --graphic-fade-height: 96px;
+  --graphic-fade: linear-gradient(
+    to bottom,
+    transparent,
+    var(--color-bg) var(--graphic-fade-height)
+  );
+}
+
 /* 단계가 바뀌어 화면이 새로 뜰 때 글과 버튼이 툭 바뀌지 않게 살짝 나타난다 (QA #136).
    움직임 줄이기 설정이면 끈다 (DESIGN.md §7) */
 @keyframes screen-enter {

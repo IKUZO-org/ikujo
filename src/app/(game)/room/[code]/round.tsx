@@ -155,7 +155,7 @@ export function Round({
         />
       )
     : bgImage;
-  const graphic = tab === "mine" ? (showMine ? undefined : reveal.cover) : publicGraphic;
+  const graphic = tab === "mine" ? undefined : publicGraphic;
 
   return (
     <GameScreen
@@ -163,6 +163,7 @@ export function Round({
       scrollKey={tab}
       top={top}
       graphic={graphic}
+      cover={tab === "mine" && !showMine && reveal.cover}
       bottom={
         <>
           <Tabs
