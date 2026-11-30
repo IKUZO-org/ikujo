@@ -21,9 +21,9 @@ describe("clueImage (#157)", () => {
     for (const id of [...listed, ...without]) expect(all, id).toContain(id);
   });
 
-  it("그림 파일 23장이 모두 있다", () => {
+  it("그림 파일 25장이 모두 있다", () => {
     const images = Object.keys(CLUE_IMAGES);
-    expect(images).toHaveLength(23);
+    expect(images).toHaveLength(25);
     for (const image of images) {
       expect(existsSync(join("public", "images", `clue-${image}.webp`)), image).toBe(true);
     }
