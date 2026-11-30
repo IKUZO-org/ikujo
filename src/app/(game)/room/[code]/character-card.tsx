@@ -37,7 +37,6 @@ export function CharacterCard({
   const [pending, startTransition] = useTransition();
   const done = game.ready.mine;
   const shown = open && mine !== null;
-  const who = mine ? splitCharacterName(mine.character.name) : null;
   // 누르는 순간에 낸다. 내용(범인 여부)이 오기 전이라 소리로 구별되지 않는다
   useEffect(() => {
     if (open) playSound("ch-01", { isHost });
@@ -79,20 +78,7 @@ export function CharacterCard({
       }
     >
       {shown ? (
-        <>
-          <p className="text-(length:--text-md) text-(--color-text-muted)">당신은 {who?.role}</p>
-          <h2 className="text-(length:--text-2xl) font-extrabold">{who?.name}</h2>
-          <p className="text-(length:--text-md) text-(--color-text-muted)">
-            {mine.character.intro}
-          </p>
-          <Line label="비밀">{mine.secret}</Line>
-          <Line label="알리바이">{mine.alibi}</Line>
-          {mine.isCulprit && (
-            <p className="pt-(--space-2) text-(length:--text-lg) font-extrabold">
-              당신이 범인입니다. 생방송 전까지 들키지 마세요.
-            </p>
-          )}
-        </>
+        <CharacterDetails mine={mine} />
       ) : (
         <h2 className="text-(length:--text-xl) font-extrabold">
           {mine ? "내 인물 카드" : "카드를 불러오는 중"}
@@ -106,7 +92,7 @@ export function CharacterCard({
  * 내 인물 그림 (#156). 그래픽 영역을 채우고 위아래만 잘린다 (ART.md §11). 못 불러오면 비워 둔다 (PRD §24).
  * 아래 글(소개, 비밀, 알리바이)이 길어 영역이 낮아지므로, 가운데가 아니라 얼굴 높이(위에서 20%)를 기준으로 자른다
  */
-function CharacterArt({ id }: { id: string }) {
+export function CharacterArt({ id }: { id: string }) {
   const [failed, setFailed] = useState(false);
   const src = characterImage(id);
   if (!src || failed) return null;
@@ -122,6 +108,28 @@ function CharacterArt({ id }: { id: string }) {
         className="object-cover object-[50%_20%]"
       />
     </div>
+  );
+}
+
+/**
+ * 내 인물 카드 내용: 역할, 이름, 소개, 비밀, 알리바이, (범인만) 범인 안내. getMine 결과만 쓴다 (AC-030).
+ * S-08 인물 카드와 상단 바에서 다시 여는 화면(#230)이 같이 쓴다
+ */
+export function CharacterDetails({ mine }: { mine: MineState }) {
+  const who = splitCharacterName(mine.character.name);
+  return (
+    <>
+      <p className="text-(length:--text-md) text-(--color-text-muted)">당신은 {who.role}</p>
+      <h2 className="text-(length:--text-2xl) font-extrabold">{who.name}</h2>
+      <p className="text-(length:--text-md) text-(--color-text-muted)">{mine.character.intro}</p>
+      <Line label="비밀">{mine.secret}</Line>
+      <Line label="알리바이">{mine.alibi}</Line>
+      {mine.isCulprit && (
+        <p className="pt-(--space-2) text-(length:--text-lg) font-extrabold">
+          당신이 범인입니다. 생방송 전까지 들키지 마세요.
+        </p>
+      )}
+    </>
   );
 }
 

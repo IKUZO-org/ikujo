@@ -101,7 +101,7 @@ export function useGhostCover(
         onClose={news.close}
       >
         <p className="text-(length:--text-md) text-(--color-text-muted)">
-          유령은 투표할 수 없고, 투표로 고를 수도 없어요
+          유령과는 대화할 수 없어요. 유령은 투표할 수 없고, 투표로 고를 수도 없어요
         </p>
       </Cover>
     );
