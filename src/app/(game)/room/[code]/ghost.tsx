@@ -3,36 +3,50 @@
 // 개인 화면: 범인의 흐릿한 특징(getMine, 유령 본인만) + 속삭이기 + 출몰하기 (DESIGN.md §4 나만 보기, 가리기).
 // 속삭임은 라운드당 1번 (OQ-005 임시 결정, spec §9), 출몰은 판에 1번 (AC-053). 막는 것은 서버가 한다.
 // 유령은 준비 완료를 누르지 않는다: 라운드는 타이머로만 넘어간다 (OQ-007)
+// 안내 시트: "유령으로 계속"(녹화 끊김 연출)이 닫힌 뒤 한 번 자동으로, 이후 글 버튼으로 다시 연다 (#174, spec S-10 에 없음).
+//   한 번 본 것은 이 폰의 sessionStorage 에 기억해 새로 고쳐도 다시 뜨지 않는다
 // 눌러서 보기 뒤 그래픽 영역: 정지 그림 ghost-r2 (흐릿한 복도와 지나간 흔적. 사람 모양은 그리지 않는다, BR-006, #158)
 import { useCallback, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Chip, GameScreen, Sheet, usePrivateReveal } from "@/components/game";
 import { GameImage } from "@/components/GameImage";
 import { ErrorLine } from "@/components/Screen";
+import { readItem, writeItem } from "@/lib/session-item";
 import { haunt, whisper } from "@/server/actions/ghost";
 import type { MineState } from "@/server/reads";
 import type { GameState, RoomState } from "@/server/rooms/core";
 
 const MAX_BODY = 80; // spec S-10 `제안` 1~80자
 
-type Open = "whisper" | "haunt" | null;
+type Open = "whisper" | "haunt" | "guide" | null;
 
 export function Ghost({
   game,
   players,
   mine,
   top,
+  covered,
   reload,
 }: {
   game: GameState;
   players: RoomState["players"];
   mine: MineState | null;
   top: ReactNode;
+  /** 녹화 끊김 등 덮는 화면이 떠 있으면 true. 닫힌 뒤에 안내를 띄운다 */
+  covered: boolean;
   reload: (since?: number) => Promise<void>;
 }) {
   const reveal = usePrivateReveal();
   const [open, setOpen] = useState<Open>(null);
+  const guideKey = `last-one:ghost-guide:${game.id}`;
+  const [guideSeen, setGuideSeen] = useState(false);
+  const autoGuide = !covered && !guideSeen && readItem(guideKey) === null;
   const close = useCallback(() => setOpen(null), []);
+  const closeGuide = useCallback(() => {
+    writeItem(guideKey, "1");
+    setGuideSeen(true);
+    setOpen(null);
+  }, [guideKey]);
   const ghost = mine?.ghost ?? null;
   const shown = reveal.open && ghost !== null;
   const whispered = ghost?.whisperedThisRound ?? false;
@@ -63,6 +77,13 @@ export function Ghost({
           <Button variant="secondary" onClick={() => setOpen("haunt")} disabled={!ghost || haunted}>
             출몰하기
           </Button>
+          <button
+            type="button"
+            onClick={() => setOpen("guide")}
+            className="min-h-11 text-(length:--text-md) text-(--color-text-muted) underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-(--color-text)"
+          >
+            유령은 뭘 하나요?
+          </button>
         </>
       }
     >
@@ -85,7 +106,37 @@ export function Ghost({
         <WhisperSheet gameId={game.id} alive={alive} onClose={close} reload={reload} />
       )}
       {open === "haunt" && <HauntSheet gameId={game.id} onClose={close} reload={reload} />}
+      {(open === "guide" || (open === null && autoGuide)) && <GuideSheet onClose={closeGuide} />}
     </GameScreen>
+  );
+}
+
+// 유령이 할 수 있는 것 (#174 `제안`). 범인이 누구인지 드러나는 말은 넣지 않는다 ---------
+
+const GUIDE: [string, string][] = [
+  ["범인의 특징", "나만 볼 수 있어요. 이 판의 두 명 이상에게 있는 특징이에요"],
+  ["속삭이기", "라운드마다 한 번, 살아 있는 한 명에게 몰래 글을 보내요"],
+  ["출몰하기", "판에 한 번, 모두의 폰에 내 말을 띄워요"],
+  ["투표", "유령은 투표하지 않고, 투표로 고를 수도 없어요. 라운드는 시간이 되면 넘어가요"],
+];
+
+function GuideSheet({ onClose }: { onClose: () => void }) {
+  return (
+    <Sheet title="유령이 할 수 있는 것" onClose={onClose}>
+      <p className="text-(length:--text-md) text-(--color-text-muted)">
+        범인과 스친 흐릿한 기억으로 산 사람들이 범인을 찾게 도와요
+      </p>
+      <dl className="flex flex-col gap-(--space-3)">
+        {GUIDE.map(([term, desc]) => (
+          <div key={term} className="flex flex-col items-center gap-(--space-1)">
+            <dt>
+              <Chip>{term}</Chip>
+            </dt>
+            <dd className="text-(length:--text-md)">{desc}</dd>
+          </div>
+        ))}
+      </dl>
+    </Sheet>
   );
 }
 
