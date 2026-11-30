@@ -225,7 +225,7 @@ function ClueList({ now, before, empty }: { now: Clue[]; before: Clue[]; empty: 
       ) : (
         <ul className="flex flex-col gap-(--space-2)">
           {now.map((c) => (
-            <li key={c.id} className="text-(length:--text-lg) font-bold">
+            <li key={c.id} className="text-(length:--text-lg) font-bold whitespace-pre-line">
               {c.text}
             </li>
           ))}
