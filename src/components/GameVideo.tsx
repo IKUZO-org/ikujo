@@ -155,6 +155,8 @@ export function GameVideo({
     let since = Date.now();
     let stalled = false;
     const tick = setInterval(() => {
+      // 숨어 있는 동안은 재지 않는다: 다른 앱에 다녀온 것만으로 멈춤이 되지 않게. 돌아오면 onVisible 이 시계를 맞춘다 (#198)
+      if (document.visibilityState !== "visible") return;
       if (v.currentTime > last) {
         last = v.currentTime;
         since = Date.now();
