@@ -6,13 +6,14 @@
 // 새 개인 단서가 오면 내 것 탭에 점 + 진동 (NFR-006, 설정 S-13 에서 끄면 점만). 진동만으로 알리지 않는다 (DESIGN.md §7).
 // 준비 완료는 현황에만 반영하고, 다음 라운드는 타이머로만 넘어간다 (OQ-007 임시 결정, spec §9).
 // 이벤트 알림(FR-044, S-14 덮는 화면)은 단계 8, 9 에서 붙인다.
-// 공용 탭 그래픽 영역: R2 편집본 V-02, R3 원본 V-03 (FR-081, PRD §28.9, #101). 소리는 방장 폰만.
+// 공용 탭 그래픽 영역: R1 거실 그림, R2 편집본 V-02, R3 원본 V-03 (FR-081, PRD §28.9, #101, #159). 소리는 방장 폰만.
 // 소리 (sound.md 라운드 공통, #110): 새 공용 단서 RD-03 은 방장 폰만. 속삭임 GH-03 은 내지 않는다 (#164, useClueAlert).
 // 새 개인 단서 RD-02 는 내지 않는다 (보류, PO 확인): 범인을 가리키는 단서는 범인에게 가지 않아(assign.ts)
 // 범인 폰이 라운드 시작 때 조용할 때가 많고, 소리는 옆 사람도 들어 범인이 드러날 수 있다 (BR-001, sound.md 규칙 4)
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Card, Chip, GameScreen, NewBadge, Tabs, Toast, usePrivateReveal } from "@/components/game";
+import { GameImage } from "@/components/GameImage";
 import { GameVideo } from "@/components/GameVideo";
 import { ErrorLine } from "@/components/Screen";
 import { readItem, writeItem } from "@/lib/session-item";
@@ -31,6 +32,14 @@ const ROUND_VIDEO: Partial<Record<GameState["phase"], VideoId>> = { r2: "v-02", 
 // 라운드 2, 3만 예외로 조정했다: 단서 글 때문에 영역이 납작해 contain 이면 영상이 너무 작아진다 (#143).
 // R3 원본은 세로 47% 기준으로 잘라 가운데보다 위쪽(고리, 출연진)이 조금 더 보이게 한다. R2 는 가운데
 const ROUND_VIDEO_POSITION: Partial<Record<GameState["phase"], string>> = { r3: "50% 47%" };
+
+// 라운드 배경 그림 (#159, docs/art/rounds.md). R1 은 늘 이 그림. R2, R3 는 영상을 틀지 않을 때(움직임 줄이기, 못 불러옴)만.
+// 영상과 같은 3색. R2, R3 는 영상과 같은 방식(cover, 같은 기준점), R1 은 전체 보이기(contain). bg-r3 에는 카메라 원본 표시가 얹혀 있다 (ART.md §12)
+const ROUND_BG: Partial<Record<GameState["phase"], string>> = {
+  r1: "/images/bg-r1.webp",
+  r2: "/images/bg-r2.webp",
+  r3: "/images/bg-r3.webp",
+};
 
 // 공용 단서는 라운드가 시작될 때 열린다. 시작 전환음(RD-05 → RD-01 → R2-01/R3-01, 약 4초)이 끝난 뒤 RD-03 을 낸다
 const PUBLIC_CLUE_SOUND_MS = 4000;
@@ -111,15 +120,27 @@ export function Round({
     }, PUBLIC_CLUE_SOUND_MS);
     return () => clearTimeout(t);
   }, [isHost, hasPublicNow, game.id, game.phase]);
-  const publicGraphic = video && videoReady && (
-    <GameVideo
-      id={video}
-      gameId={game.id}
-      isHost={isHost}
-      fit="cover"
-      position={ROUND_VIDEO_POSITION[game.phase]}
-    />
-  );
+  const bg = ROUND_BG[game.phase];
+  // R2, R3 는 영상 대신이라 영상과 같은 모양(꽉 채우기, 같은 기준점). R1 은 영상이 없어 장면이 온전히 보이게 전체 보이기
+  const bgImage =
+    bg &&
+    (video ? (
+      <GameImage src={bg} fit="cover" position={ROUND_VIDEO_POSITION[game.phase]} />
+    ) : (
+      <GameImage src={bg} />
+    ));
+  const publicGraphic = video
+    ? videoReady && (
+        <GameVideo
+          id={video}
+          gameId={game.id}
+          isHost={isHost}
+          fit="cover"
+          position={ROUND_VIDEO_POSITION[game.phase]}
+          fallback={bgImage}
+        />
+      )
+    : bgImage;
   const graphic = tab === "mine" ? (showMine ? undefined : reveal.cover) : publicGraphic;
 
   return (

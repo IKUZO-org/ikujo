@@ -8,7 +8,7 @@
 // - 끝난 영상은 마지막 장면에 멈춰 둔다. 이미 본 영상은 틀지 않고 마지막 장면으로만 옮겨 보여 준다 (#127, #125 리뷰).
 //   iOS 처럼 틀기 전에는 장면을 그리지 않는 브라우저에서는 검정으로 남는다
 // 영상은 글과 같은 내용이라 읽어 주지 않는다 (aria-hidden). 글은 그래픽 위에 겹치지 않는다
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { readItem, writeItem } from "@/lib/session-item";
 import { isOn, onSettingsChange } from "@/lib/settings";
 import { onNextTap } from "@/lib/tap";
@@ -48,6 +48,7 @@ export function GameVideo({
   seekTo = null,
   fit = "contain",
   position,
+  fallback = null,
 }: {
   id: VideoId;
   gameId: string;
@@ -69,6 +70,8 @@ export function GameVideo({
   fit?: "contain" | "cover";
   /** fit="cover" 일 때 영상의 어느 부분을 남길지 (CSS object-position). 주지 않으면 가운데 */
   position?: string;
+  /** 영상을 틀지 않을 때(움직임 줄이기, 못 불러옴) 대신 보여 줄 것. 없으면 비워 둔다 (#159 라운드 배경) */
+  fallback?: ReactNode;
 }) {
   const ref = useRef<HTMLVideoElement>(null);
   const key = playedKey(gameId, id);
@@ -174,7 +177,7 @@ export function GameVideo({
     v.currentTime = hold ?? Math.max(0, v.duration - LAST_FRAME_GAP_S);
   }
 
-  if (status === "skipped" || status === "failed") return null;
+  if (status === "skipped" || status === "failed") return fallback;
   return (
     <div aria-hidden className="relative flex-1">
       <video

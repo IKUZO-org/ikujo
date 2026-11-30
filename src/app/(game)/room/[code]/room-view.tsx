@@ -8,6 +8,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { GameScreen, Toast } from "@/components/game";
+import { GameImage } from "@/components/GameImage";
 import { ErrorLine, Screen } from "@/components/Screen";
 import { copyText, systemShowsCopyNotice } from "@/lib/copy-text";
 import { playSound } from "@/lib/sound";
@@ -199,7 +200,8 @@ function Assigning({ top }: { top: ReactNode }) {
     return () => clearTimeout(t);
   }, []);
   return (
-    <GameScreen top={top}>
+    // 그래픽: 바다에서 본 밤의 섬 (#159). 다음에 나오는 오프닝 V-01 과 같은 3색. 잘리지 않게 전체 보이기
+    <GameScreen top={top} graphic={<GameImage src="/images/assigning.webp" />}>
       <h2 aria-live="polite" className="text-(length:--text-xl) font-extrabold">
         진행자가 사건을 준비하고 있어요
       </h2>
