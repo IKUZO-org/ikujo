@@ -12,7 +12,7 @@ export const SOUND_IDS = [
   "cl-01",
   "gh-01",
   "gh-02",
-  "gh-03",
+  "gh-03", // 쓰지 않음: 속삭임은 조용히 온다 (#164, round.tsx useClueAlert)
   "gh-04",
   "lb-01",
   "lb-02",
@@ -242,4 +242,9 @@ export function loopEndSeconds(channels: ArrayLike<number>[], sampleRate: number
   const length = Math.max(0, ...channels.map((c) => c.length));
   if (last < 0) return length / sampleRate;
   return Math.min(length / sampleRate, (last + 1) / sampleRate + LOOP_TAIL_S);
+}
+
+/** 새로 온 단서에 진동할지. 속삭임(id "w-")만 왔으면 떨지 않는다: 옆 사람이 누가 받았는지 알 수 있어서 (BR-001, #164) */
+export function buzzesFor(ids: string[]): boolean {
+  return ids.some((id) => !id.startsWith("w-"));
 }

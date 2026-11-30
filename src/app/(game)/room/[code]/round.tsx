@@ -18,6 +18,7 @@ import { ErrorLine } from "@/components/Screen";
 import { readItem, writeItem } from "@/lib/session-item";
 import { vibrate } from "@/lib/settings";
 import { playSound } from "@/lib/sound";
+import { buzzesFor } from "@/lib/sound-cues";
 import { ready } from "@/server/actions/phase";
 import type { MineState } from "@/server/reads";
 import type { GameState } from "@/server/rooms/core";
@@ -267,7 +268,7 @@ function useClueAlert(gameId: string, clues: Clue[] | null, viewing: boolean) {
     for (const id of ids) buzzed.current.add(id);
     // 속삭임(id 가 "w-" 로 시작)은 소리도 진동도 없이 온다: 같은 자리 사람들이 누가 받았는지 알 수 있어서 (BR-001, #164).
     // sound.md GH-03(속삭임 + 진동)과 다르게 GH-03 은 틀지 않는다. 새 단서와 같이 오면 단서 진동만 울려 속삭임은 드러나지 않는다
-    if (ids.some((id) => !id.startsWith("w-"))) vibrate(200);
+    if (buzzesFor(ids)) vibrate(200);
   }, [freshKey, viewing]);
 
   function markSeen() {
