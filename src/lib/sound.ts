@@ -101,23 +101,48 @@ function stop(p: Playing, fade: boolean) {
 export function listenFirstTap() {
   if (listening || typeof window === "undefined") return;
   listening = true;
-  // 열릴 때까지 탭마다 다시 시도한다
-  const off = onTap(() => {
-    const c = context();
-    if (!c) return;
-    opening = c
-      .resume()
-      .then(() => {
-        if (!unlocked()) return;
-        off();
-        applyLayer(); // 열리기 전에 정해 둔 BGM 을 이제 튼다
-      })
-      .catch(() => {});
-  });
+  armTap();
   onSettingsChange(() => {
     if (isOn("sound")) return applyLayer();
     stopAll();
   });
+  // 다른 앱에 다녀오면 모바일 브라우저가 소리를 멈춰 둔다(suspended, iOS interrupted).
+  // 돌아오면 다시 열고, 제스처 없이 안 열리면(iOS) 다음 탭에 연다 (#164, 규칙 6).
+  // 숨겨질 때 따로 멈추지 않는다: 모바일은 브라우저가 이미 멈추고, 깔린 BGM 은 돌아오면 이어진다
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState !== "visible" || !ctx || unlocked()) return;
+    armTap();
+    if (isOn("sound")) open(ctx); // 꺼 두었으면 탭으로만 연다 (틀 것도 없다)
+  });
+}
+
+let offTap: (() => void) | null = null;
+
+// 열릴 때까지 탭마다 다시 시도한다
+function armTap() {
+  if (offTap) return;
+  offTap = onTap(() => {
+    const c = context();
+    if (c) open(c);
+  });
+}
+
+// 열리면 탭 감시를 끄고, 열리기 전에 정해 둔(비운 사이 바뀐) BGM 을 깐다.
+// 그 사이 부른 효과음은 opening 을 기다렸다 낸다 (#110, #164)
+function open(c: AudioContext) {
+  opening = c
+    .resume()
+    .then(() => {
+      if (!unlocked()) return;
+      disarmTap();
+      applyLayer();
+    })
+    .catch(() => {});
+}
+
+function disarmTap() {
+  offTap?.();
+  offTap = null;
 }
 
 function stopAll() {
