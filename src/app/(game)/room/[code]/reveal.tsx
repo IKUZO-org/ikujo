@@ -202,7 +202,8 @@ export function Reveal({
   );
 }
 
-const name = (w: Who) => `${w.nickname} (${w.character})`;
+// 인물(역할과 이름)을 앞에, 실제 사람(닉네임)을 뒤에 (#173)
+const name = (w: Who) => `${w.character} (${w.nickname})`;
 
 function Text({ children }: { children: ReactNode }) {
   return <p className="text-(length:--text-md) whitespace-pre-line">{children}</p>;
@@ -224,7 +225,7 @@ function buildCards({ body, personal }: Loaded): RevealCard[] {
       body: (
         <Text>
           {body.ending.culpritLeft
-            ? `범인 ${body.culprit.who.nickname}이 자리를 떠나 방송이 중단됐어요`
+            ? `범인 ${name(body.culprit.who)}이 자리를 떠나 방송이 중단됐어요`
             : body.ending.outcome === "caught"
               ? "범인을 지목했어요"
               : "범인을 찾지 못해 방송이 멈췄어요"}

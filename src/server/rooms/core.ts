@@ -2,6 +2,7 @@
 // Server Action(src/server/actions/)이 세션과 실제 DB를 넣어 부른다. 테스트는 가짜 저장소를 넣는다.
 // 입력은 여기서 zod 로 다시 검사하고, 누가 부르는지는 세션의 userId 로만 판단한다 (SECURITY.md §3).
 import type { RoomSignal } from "@/lib/realtime";
+import { splitCharacterName } from "@/lib/scenario/character-name";
 import { nicknameSchema, roomCodeSchema, roomIdSchema } from "@/lib/schemas";
 import type { Scenario } from "@/lib/scenario/schema";
 import { chooseAssignment, type AssignModel } from "../assign-ai";
@@ -382,6 +383,11 @@ export type GameState = {
    * 투표(단계 9)에서 고르는 사람과 대상에서 뺄 때 playerId 를 쓴다 (AC-053). r2 전에는 null
    */
   ghost: { playerId: string; name: string } | null;
+  /**
+   * 이 판의 플레이어→인물 표 (#173, D-028). 투표, 속삭임 칸에 닉네임 대신 쓴다.
+   * 인물 id, 이름, 역할만. 비밀, 단서, 범인 여부는 넣지 않는다 (BR-001)
+   */
+  characters: { playerId: string; id: string; name: string; role: string }[];
   /** 출몰 (FR-053). 판에 1번, 모든 참가자에게 보이는 유령의 말. 아직 안 썼으면 null */
   haunt: { id: string; body: string } | null;
   /** vote, revote 일 때만 (spec S-11). 공용에는 완료 인원만, 누가 누구를 찍었는지는 없다 (AC-060) */
@@ -458,13 +464,15 @@ async function gameState(
   myPlayerId: string,
   players: PlayerRow[],
 ): Promise<GameState> {
-  const [revealed, readyIds, ghost, actions, assigned] = await Promise.all([
+  const [revealed, readyIds, ghost, actions, assignedChars] = await Promise.all([
     deps.store.listRevealedClues(game.id),
     deps.store.listReadyPlayerIds(game.id, game.phase),
     deps.store.getGhost(game.id),
     deps.store.listGhostActions(game.id),
-    deps.store.listAssignedPlayerIds(game.id),
+    deps.store.listAssignedCharacters(game.id),
   ]);
+  const assigned = assignedChars.map((a) => a.playerId);
+  const charById = new Map(deps.scenario.characters.map((c) => [c.id, c]));
   // 이 판의 참가자 = 이 판에 배정이 있는 사람. 다시 하기 전에 나간 사람이 돌아와도 이 판에는 없다 (D-023)
   const inGame = players.filter((p) => assigned.includes(p.id));
   const readyMembers = new Set(
@@ -472,9 +480,7 @@ async function gameState(
   );
   // 속삭임은 공용에 넣지 않는다. 출몰만 (data §3 ghost_actions)
   const haunt = actions.find((a) => a.kind === "haunt");
-  const ghostName = ghost
-    ? deps.scenario.characters.find((c) => c.id === ghost.characterId)?.name
-    : undefined;
+  const ghostName = ghost ? charById.get(ghost.characterId)?.name : undefined;
   const vote =
     game.phase === "vote" || game.phase === "revote"
       ? await voteState(deps, game.id, game.phase, myPlayerId, inGame, ghost?.playerId ?? null)
@@ -500,6 +506,10 @@ async function gameState(
       return c && c.visibility === "public" ? [{ id: c.id, round, text: c.text }] : [];
     }),
     ghost: ghost && ghostName ? { playerId: ghost.playerId, name: ghostName } : null,
+    characters: assignedChars.flatMap(({ playerId, characterId }) => {
+      const c = charById.get(characterId);
+      return c ? [{ playerId, id: c.id, ...splitCharacterName(c.name) }] : [];
+    }),
     haunt: haunt ? { id: haunt.id, body: haunt.body } : null,
     vote,
   };

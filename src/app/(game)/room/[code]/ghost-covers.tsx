@@ -13,6 +13,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Chip, Cover } from "@/components/game";
 import { GameImage } from "@/components/GameImage";
 import { GameVideo } from "@/components/GameVideo";
+import { splitCharacterName } from "@/lib/scenario/character-name";
 import { readItem, writeItem } from "@/lib/session-item";
 import { playSound } from "@/lib/sound";
 import type { GameState } from "@/server/rooms/core";
@@ -81,7 +82,7 @@ export function useGhostCover(
         onClose={haunt.close}
       >
         <p className="text-(length:--text-md) text-(--color-text-muted)">
-          유령이 된 {ghost.name}의 목소리
+          유령이 된 {splitCharacterName(ghost.name).name}의 목소리
         </p>
       </Cover>
     );
@@ -95,7 +96,7 @@ export function useGhostCover(
           </span>
         }
         graphic={<GameImage src="/images/news-r2.webp" />}
-        title={`${ghost.name}, 거실에서 갑자기 쓰러져 의식 없음`}
+        title={`${splitCharacterName(ghost.name).name}, 거실에서 갑자기 쓰러져 의식 없음`}
         action="닫기"
         onClose={news.close}
       >

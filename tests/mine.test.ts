@@ -156,15 +156,22 @@ describe("getRoomState 판 공용 정보", () => {
     expect(r.state.game?.publicClues).toEqual([]);
   });
 
-  it("공용 응답에 배정, 범인이 없다 (AC-030)", async () => {
+  it("공용 응답에 범인, 비밀, 단서가 없고 플레이어→인물 표는 id, 이름, 역할만 (AC-030, #173)", async () => {
     const g = await startedGame(6);
-    for (const phase of ["intro", "secret", "r1"]) {
+    for (const phase of ["intro", "secret", "r1", "vote"]) {
       setPhase(g.gameId, phase);
       const r = await getRoomState(phone(g.innocentUser), { code: g.code });
-      const json = JSON.stringify(r);
+      if (!("ok" in r)) throw new Error(r.error);
+      const { characters, ...rest } = r.state.game!;
+      expect(characters).toHaveLength(6);
+      for (const c of characters)
+        expect(Object.keys(c).sort()).toEqual(["id", "name", "playerId", "role"]);
+      const json = JSON.stringify({ ...r.state, game: rest });
       expect(json).not.toContain(`"${g.culpritCharacter}"`);
       expect(json).not.toContain(culpritName(g.culpritCharacter));
-      expect(json).not.toMatch(/culprit|characterId|secretId|clueIds/i);
+      expect(JSON.stringify(r)).not.toMatch(
+        /culprit|isCulprit|characterId|secretId|alibiId|clueIds/i,
+      );
     }
   });
 });
