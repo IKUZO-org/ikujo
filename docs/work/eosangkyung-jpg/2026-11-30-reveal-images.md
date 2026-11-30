@@ -57,3 +57,4 @@
 | 에이전트 | 없음 |
 
 <!-- usage {"branch":"eosangkyung-jpg/feat-204-reveal-images","issue":204,"sessions":1,"messages":10,"first":"2026-11-30","last":"2026-11-30","tokens":{"input":22,"output":12349,"cacheWrite":14516,"cacheRead":7069170},"costUSD":null,"where":{"main":{"messages":10,"output":12349},"subagent":{"messages":0,"output":0}},"models":{"claude-opus-5-5":{"messages":10,"output":12349}},"tools":{"Bash":8,"Read":2},"skills":{},"agents":{},"rate":{"five_hour":{"from":0,"to":5},"seven_day":{"from":0,"to":3}}} -->
+- ART.md §10: 유령이 본 장면, 해설 카드 줄을 끝으로 갱신. develop 을 합치며 clue-image.ts 머리 주석 충돌을 풀었다 (#190 약도 이름표 + #204 카메라 표시)

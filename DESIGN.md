@@ -125,6 +125,8 @@
 | `Tabs` | 두 칸 같은 폭, 높이 44px, 사이 8px, `--radius-sm`. 고른 탭: `--color-text` 1.5px 테두리 + `--color-text` 글자. 안 고른 탭: `--color-border` 테두리 + `--color-text-muted` 글자. 새 단서: `--color-primary` 점 7px |
 | `Timer` | `분:초` 알약 모양, `--text-md` 굵게, 폭이 같은 숫자, `--color-text` 1.5px 테두리. 60초 남으면 `--color-primary` 면 + `--color-text` 글자 |
 | `Card` | 지난 단서 목록 한 줄. `--color-surface` 면, `--radius-sm`, 안쪽 여백 `--space-3`, `--text-md`, 가운데 정렬 |
+| `GameImage` | 그래픽 영역의 정지 그림. 기본 전체 보이기(`contain`), 라운드 배경은 꽉 채우기(`cover`) + 기준점. 못 불러오면 검정 (ART.md §11) |
+| `CardImage` | 카드 안 작은 그림 (단서 카드의 단서 그림, 투표 칸, 해설 카드의 인물 썸네일). 비율로 자리를 먼저 잡아 그림이 늦게 와도 글이 밀리지 않음. 못 불러오면 빈 면 |
 | `PrivateReveal` | 가린 상태: 그래픽 영역 자리에 눈 아이콘 + "눌러서 보기". 열면 내용 (§4 개인 표시 유지) |
 | `Sheet` | 아래에서 올라옴. `--color-surface`, 위쪽 모서리 `--radius-md`, `--shadow-overlay`, 뒤는 검게 가림. 맨 위 손잡이 막대 |
 | `Toast` | `TopBar` 바로 아래 가운데, `--color-surface`, `--radius-md`, `--text-md`. 3초 뒤 사라짐 |
@@ -133,7 +135,7 @@
 화면 안에서 같이 쓰는 모양
 - **새 단서 표시**: 제목 위에 `--color-primary` 알약 + "새 단서"(`--text-sm` 굵게)
 - **이름표 칩**: 비밀·알리바이처럼 한 줄 앞에 붙는 이름. `--color-text` 1.2px 테두리 알약 + `--text-sm` 굵게
-- **투표 칸**: 2열 격자, 칸 사이 8px, `--radius-sm`. 칸 안은 인물 그래픽 + 아래 이름(`--text-md` 굵게). 고른 칸: `--color-primary` 2.5px 테두리 + 오른쪽 위 체크 원. 고를 수 없는 칸(유령): 35% 흐리게 + 이름 옆 "유령"
+- **투표 칸**: 2열 격자, 칸 사이 8px, `--radius-sm`. 칸 안은 인물 썸네일(정사각, `CardImage`) + 아래 이름(`--text-md` 굵게)과 역할(`--text-sm`). 고른 칸: `--color-primary` 2.5px 테두리 + 오른쪽 위 체크 원. 고를 수 없는 칸(유령): 35% 흐리게 + 이름 옆 "유령"
 - 포커스: `--color-text` 2px 테두리, 2px 띄움
 - 아이콘: 선 굵기 2px, 크기 22~24px, 색은 글자색을 따른다
 

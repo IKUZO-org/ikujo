@@ -1,8 +1,10 @@
-// 단서 그림 경로 (#157, docs/art/clues.md §2 연결표). 단서 47장을 그림 23장으로 묶는다.
+// 단서 그림 경로 (#157, docs/art/clues.md §2 연결표). 단서 47장을 그림 25장으로 묶는다.
 // 같은 그림을 여러 단서가 같이 쓰므로 그림에는 누구 것인지, 어디서 나왔는지가 없다. 그건 단서 글이 말한다.
-// 화면에 넣을 때는 잘리지 않게 전체가 보이게(object-contain) 넣는다 (clues.md §2 잘리지 않게 3번).
+// 단서 카드에는 5:4 가운데 자르기로 넣는다. 물건은 안전 상자 안이라 남는다 (ART.md §11).
 // 못 불러와도 단서 글만으로 게임이 돌아가야 한다 (NFR-007, PRD §24).
-// r-original 에는 카메라 원본 표시(ART.md §12)를 그림에 얹었다 (#204, scripts/art/background.py camera). 섬 약도 이름표는 #190
+// o-island-map 은 장소 이름과 걸리는 분을 그림에 얹었다 (#190, scripts/art/map-labels.py).
+// r-original 에는 카메라 원본 표시(ART.md §12)를 그림에 얹었다 (#204, scripts/art/background.py camera).
+// 단서 카드에서 이 둘과 o-mission-video 는 전체 보이기 (round.tsx CLUE_IMAGE_WHOLE)
 
 /** 그림 ID → 그 그림을 쓰는 단서 ID */
 export const CLUE_IMAGES = {
@@ -21,7 +23,10 @@ export const CLUE_IMAGES = {
   "o-battery-cover": ["c-r2-16", "c-r2-25"],
   "o-shell-gravel": ["c-r2-15"],
   "o-island-map": ["c-r1-18"],
-  "r-photo": ["c-r1-02", "c-r1-14", "c-r1-16"],
+  // R1 공용 단서 두 장은 따로 그림 (#190). 단체 사진 속 사람은 흐려 인원, 머리 모양이 안 보이게 (BR-006)
+  "o-mission-video": ["c-r1-02"],
+  "o-group-photo": ["c-r1-14"],
+  "r-photo": ["c-r1-16"],
   "r-phone": ["c-r1-03", "c-r1-09", "c-r1-11", "c-r1-13", "c-r1-15", "c-r2-01", "c-r2-02"],
   "r-radio": ["c-r1-08", "c-r2-21"],
   "r-computer": ["c-r1-10", "c-r2-09", "c-r2-24"],
