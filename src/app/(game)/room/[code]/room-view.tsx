@@ -221,8 +221,8 @@ function Lobby({
   reload: (since?: number) => Promise<void>;
 }) {
   const [error, setError] = useState<string | null>(null);
-  // null: 아직 안 누름, true: 복사함, false: 복사 못 함 (QA #136)
-  const [copied, setCopied] = useState<boolean | null>(null);
+  // 복사 못 했을 때만 칸 글을 바꾼다. 복사했다는 것은 토스트로만 알린다 (#172)
+  const [copyFailed, setCopyFailed] = useState(false);
   const [pending, startTransition] = useTransition();
   const count = state.players.length;
   const canStart = count >= MIN_PLAYERS; // AC-012
@@ -239,7 +239,7 @@ function Lobby({
 
   async function copy() {
     const ok = await copyText(state.code);
-    setCopied(ok);
+    setCopyFailed(!ok);
     if (!ok || systemShowsCopyNotice(navigator.userAgent)) return;
     if (toastTimer.current) clearTimeout(toastTimer.current);
     setToast(true);
@@ -288,25 +288,21 @@ function Lobby({
         </>
       }
     >
-      <div className="relative">
+      <>
         <button
           type="button"
           onClick={copy}
           aria-label={`방 코드 ${state.code} 복사`}
-          className="flex min-h-11 w-full flex-col items-center gap-(--space-1) rounded-(--radius-md) bg-(--color-surface) py-(--space-4)"
+          className="flex min-h-11 w-full flex-col items-center gap-(--space-1) rounded-(--radius-md) bg-(--color-surface) py-(--space-4) transition-[filter] duration-(--duration-fast) active:brightness-90 motion-reduce:transition-none"
         >
           <span className="text-(length:--text-sm) text-(--color-text-muted)">방 코드</span>
           <span className="text-(length:--text-xl) tracking-[0.3em]">{state.code}</span>
           <span aria-live="polite" className="text-(length:--text-sm) text-(--color-text-muted)">
-            {copied === null
-              ? "눌러서 복사"
-              : copied
-                ? "복사했어요"
-                : "복사하지 못했어요. 코드를 직접 알려 주세요"}
+            {copyFailed ? "복사하지 못했어요. 코드를 직접 알려 주세요" : "눌러서 복사"}
           </span>
         </button>
-        {toast && <Toast side="below">복사했어요</Toast>}
-      </div>
+        {toast && <Toast side="top">복사했어요</Toast>}
+      </>
 
       <h2 className="text-(length:--text-lg)">
         참가자 {count}/{MAX_PLAYERS}
