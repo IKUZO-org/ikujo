@@ -207,7 +207,8 @@ export function Toast({ children }: { children: ReactNode }) {
 
 /**
  * 아래에서 올라오는 시트 (§6 Sheet). surface 면, 위 모서리 radius-md, shadow-overlay, 뒤는 검게 가림, 손잡이 막대.
- * 뒤를 누르거나 Esc, "닫기" 로 닫는다
+ * 뒤를 누르거나 Esc, "닫기" 로 닫는다.
+ * 내용이 길어도 화면 맨 위까지 차지 않게 위에 뒤(64px, 누르는 곳 44px 이상)를 남긴다: 단서가 길면 뒤를 누를 자리가 없었다 (#209)
  */
 export function Sheet({
   title,
@@ -224,7 +225,7 @@ export function Sheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-30 flex justify-center">
+    <div className="fixed inset-0 z-30 flex justify-center pt-[calc(env(safe-area-inset-top)+var(--space-6)*2)]">
       <button
         type="button"
         aria-label="닫기"
@@ -235,7 +236,7 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative mt-auto flex max-h-dvh w-full max-w-[430px] flex-col overflow-y-auto gap-(--space-3) rounded-t-(--radius-md) bg-(--color-surface) px-(--space-4) pt-(--space-2) pb-[max(env(safe-area-inset-bottom),var(--space-4))] text-center text-(--color-text) shadow-(--shadow-overlay)"
+        className="relative mt-auto flex max-h-full w-full max-w-[430px] flex-col overflow-y-auto gap-(--space-3) rounded-t-(--radius-md) bg-(--color-surface) px-(--space-4) pt-(--space-2) pb-[max(env(safe-area-inset-bottom),var(--space-4))] text-center text-(--color-text) shadow-(--shadow-overlay)"
       >
         <span
           aria-hidden
