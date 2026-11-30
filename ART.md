@@ -187,7 +187,8 @@ text, letters, numbers, captions, logos, watermark, signature, real brands, real
 | 배정 대기 (3색) | `images/assigning.webp` | S-06, 온보딩 | 끝 (#159) |
 | 긴급 속보 (3색), 유령 모드 | `images/news-r2.webp`, `ghost-r2.webp` | S-10, S-14 | 끝 (#158) |
 | 오프닝, 유령 전환, 출몰, 엔딩 2종, 과거 사고 | 영상 V-01, V-04~V-07, V-09 | S-07, S-10, S-12 | 지영 ([docs/video/](docs/video/PLAN.md)) |
-| 해설 "유령이 본 장면" | 영상 V-10 (선택) 또는 정지 그림 | S-12 | 안 정함 (지영과) |
+| 해설 "유령이 본 장면": 특징 4종 | `images/trait-<특징>.webp` | S-12 카드 5 | 끝 (#204). V-10 영상 대신 정지 그림, [docs/art/ghost-traits.md](docs/art/ghost-traits.md) |
+| 해설 범인, 투표 결과 카드 | 인물 그림 재사용 | S-12 | 끝 (#204) |
 | 가상 폰 연출: 전화 수신, PD 폰 화면 | — | S-14 | 화면이 아직 없음 |
 
 ## 11. 파일과 처리

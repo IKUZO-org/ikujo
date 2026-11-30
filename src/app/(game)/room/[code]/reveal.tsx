@@ -7,11 +7,13 @@ import { useEffect, useRef, useState, useTransition, type ReactNode } from "reac
 import { Button } from "@/components/Button";
 import { CardImage } from "@/components/CardImage";
 import { Card, GameScreen } from "@/components/game";
+import { GameImage } from "@/components/GameImage";
 import { GameVideo } from "@/components/GameVideo";
 import { ErrorLine } from "@/components/Screen";
 import { showSplashOnNextHome } from "@/components/splash";
 import { characterImage } from "@/lib/character-image";
 import { playSound } from "@/lib/sound";
+import { traitImage } from "@/lib/trait-image";
 import { leaveRoom } from "@/server/actions/leave-room";
 import { endRoom } from "@/server/actions/end-room";
 import { getReveal } from "@/server/actions/get-reveal";
@@ -173,7 +175,7 @@ export function Reveal({
     <GameScreen
       top={top}
       graphic={
-        card.video && (
+        card.video ? (
           <GameVideo
             key={card.video}
             id={card.video}
@@ -182,6 +184,8 @@ export function Reveal({
             onEnded={at === 0 ? (how) => (caught || how === "skipped") && endingSting() : undefined}
             onTime={at === 0 && !caught ? (t) => t >= RV02_AT_S && endingSting() : undefined}
           />
+        ) : (
+          card.image && <GameImage key={card.image} src={card.image} />
         )
       }
       bottom={
@@ -215,10 +219,20 @@ function List({ children }: { children: ReactNode }) {
   return <ul className="flex w-full flex-col gap-(--space-2)">{children}</ul>;
 }
 
-type RevealCard = { title: string; body: ReactNode; video?: VideoId };
+// image: 영상이 없는 카드의 그래픽 (#204). 범인 카드는 인물 큰 그림, 유령이 본 장면은 특징 그림
+type RevealCard = { title: string; body: ReactNode; video?: VideoId; image?: string };
 
 /** 카드 1~9. 맞춤 해설(8)이 없으면 뺀다. 범인이 나가 온 해설이면 3, 9 도 뺀다 (spec S-12).
  * 영상: 카드 1 엔딩 V-06 검거 성공 / V-07 방송 중단, 카드 7 과거 사고 V-09 (PLAN.md §1) */
+/** 투표 결과 줄의 작은 인물 썸네일 (#204). 글 줄 높이에 맞춘 32px */
+function Thumb({ id }: { id: string }) {
+  return (
+    <span className="w-8 shrink-0">
+      <CardImage src={characterImage(id, "thumb")} ratio="1 / 1" sizes="32px" />
+    </span>
+  );
+}
+
 // 해설 카드에 붙이는 인물 썸네일 (#194). Who 에는 인물 표기 전체만 있어 공용 인물 표(#180)에서 이름과 역할로 찾는다
 type Characters = NonNullable<RoomState["game"]>["characters"];
 const characterIdOf = (w: Who, chars: Characters) =>
@@ -241,6 +255,8 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
     },
     {
       title: "범인",
+      // 누가 범인이든 같은 인물 그림이다 (ART.md §6 범인 전용 그림 없음)
+      image: characterImage(characterIdOf(body.culprit.who, chars)) ?? undefined,
       body: (
         <>
           <Text>{name(body.culprit.who)}</Text>
@@ -267,7 +283,11 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
                   ) : (
                     v.picks.map((p) => (
                       <Card key={`${p.voter.nickname}-${p.target.nickname}`}>
-                        {name(p.voter)} → {name(p.target)}
+                        <span className="flex items-center justify-center gap-(--space-2)">
+                          <Thumb id={characterIdOf(p.voter, chars)} />
+                          {name(p.voter)} → {name(p.target)}
+                          <Thumb id={characterIdOf(p.target, chars)} />
+                        </span>
                       </Card>
                     ))
                   )}
@@ -294,6 +314,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
     },
     {
       title: "유령이 본 장면",
+      image: traitImage(body.ghost.trait) ?? undefined,
       body: (
         <>
           {body.ghost.seenBy && (
