@@ -5,7 +5,7 @@
 // 영상이 없거나 못 틀어도 글만으로 진행된다 (PRD §24).
 // "다음"은 각자. 마지막에서 ready(intro). 모두 누르거나 3분이 지나면 서버가 S-08 로 넘긴다 (spec S-07)
 // 영상과 장면(점, 글)은 같이 간다 (#141): 영상이 흐르면 컷 시각에 맞춰 장면이 넘어간다.
-// 영상이 도는 동안에는 버튼이 없고, 끝나면 마지막 장면에서 버튼이 나온다 (#198). 영상을 못 틀면 장면마다 "다음"
+// 영상이 도는 동안에는 버튼이 없고, 끝나면 마지막 장면에서 버튼이 나온다 (#198). 영상을 못 틀거나 멈추면 장면마다 "다음"
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Chip, GameScreen } from "@/components/game";
@@ -67,6 +67,9 @@ export function Opening({
   const [i, setI] = useState(seen ? BEATS.length - 1 : 0);
   // 영상이 도는 중인지 (#198). 이미 봤으면 처음부터 아니다. 끝났거나 못 틀면(움직임 줄이기, 못 불러옴) 꺼진다
   const [playing, setPlaying] = useState(!seen);
+  // 영상이 멈춰 있는지 (#198). 멈추면 못 틀 때처럼 장면마다 "다음"을 보여 주고, 다시 흐르면 숨긴다
+  const [stalled, setStalled] = useState(false);
+  const waiting = playing && !stalled;
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const done = game.ready.mine;
@@ -124,6 +127,7 @@ export function Opening({
           isHost={isHost}
           onEnded={videoDone}
           onTime={onVideoTime}
+          onStall={setStalled}
         />
       }
       bottom={
@@ -137,8 +141,8 @@ export function Opening({
           {/* 영상이 도는 동안에도 자리는 잡아 두고 보이지만 않게: 버튼이 나올 때 화면 틀이 움직이지 않게 (#198) */}
           <Button
             onClick={next}
-            className={playing && !done ? "invisible" : ""}
-            disabled={pending || done || (playing && !done)}
+            className={waiting && !done ? "invisible" : ""}
+            disabled={pending || done || (waiting && !done)}
             count={last || done ? { n: game.ready.count, of: game.ready.total } : undefined}
           >
             {done ? "기다리는 중" : "다음"}
