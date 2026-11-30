@@ -90,9 +90,9 @@ describe("endsAtFor 단계 시간 (#152)", () => {
     expect(r1Ms()).toBe(8 * 60_000);
   });
 
-  it("둘 다 없으면 원래 시간", () => {
-    vi.stubEnv("VERCEL_ENV", undefined);
-    vi.stubEnv("PHASE_TIME", undefined);
-    expect(r1Ms()).toBe(8 * 60_000);
+  it("PHASE_TIME=short 만 있으면 짧은 시간", () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("PHASE_TIME", "short");
+    expect(r1Ms()).toBe(90_000);
   });
 });

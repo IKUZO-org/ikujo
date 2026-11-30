@@ -27,7 +27,7 @@ export const PHASE_MS: Partial<Record<Phase, number>> = {
   revote: 1 * MINUTE, // `제안`
 };
 
-// 프리뷰 배포와 로컬 확인에서 한 판을 몇 분 안에 끝까지 보려는 개발용 짧은 시간 (#152, 문서에 없음, PO 확인).
+// 프리뷰 배포와 로컬 확인에서 한 판을 몇 분 안에 끝까지 보려는 개발용 짧은 시간 (#152, 문서에 없음).
 // 라운드는 1분 넘게 두어 남은 1분, 10초 알림을 확인할 수 있게 한다
 const SHORT_PHASE_MS: Partial<Record<Phase, number>> = {
   intro: 1 * MINUTE,
@@ -39,7 +39,7 @@ const SHORT_PHASE_MS: Partial<Record<Phase, number>> = {
   revote: 30_000,
 };
 
-// 서버에서만 읽는다. 프로덕션 배포는 PHASE_TIME 이 있어도 원래 시간이다
+// 프로덕션 배포는 PHASE_TIME 이 있어도 원래 시간이다
 function shortPhasesOn(env = process.env): boolean {
   if (env.VERCEL_ENV === "production") return false;
   return env.VERCEL_ENV === "preview" || env.PHASE_TIME === "short";
