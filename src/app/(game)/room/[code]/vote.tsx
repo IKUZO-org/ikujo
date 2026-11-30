@@ -3,9 +3,11 @@
 // 공용 정보(getRoomState)에는 완료 인원만 있고 누가 누구를 찍었는지는 없다 (AC-060).
 // 보내면 바꿀 수 없다 (S-11). 투표한 뒤 나갔다가 판정 전에 돌아온 사람만 고른 칸이 보이고 바꿀 수 있다 (D-022).
 // 모두 투표하거나 시간이 끝나면 서버가 판정한다.
-// 인물 그래픽은 그래픽 규칙(#23) 전이라 자리만 두고 이름으로 보여 준다 (PRD §24)
+// 칸마다 인물 썸네일과 이름, 역할 (#194, #173). 그림을 못 불러와도 이름으로 고를 수 있다 (PRD §24)
 import { useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
+import { CardImage } from "@/components/CardImage";
+import { characterImage } from "@/lib/character-image";
 import { GameScreen } from "@/components/game";
 import { ErrorLine } from "@/components/Screen";
 import { playSound } from "@/lib/sound";
@@ -100,10 +102,11 @@ export function Vote({
                   on ? "border-(--color-primary)" : "border-transparent"
                 } ${ghost ? "opacity-35" : ""}`}
               >
-                {/* 인물 그래픽 자리 (#23 전) */}
-                <span
-                  aria-hidden
-                  className="aspect-square w-full rounded-(--radius-sm) bg-(--color-surface)"
+                {/* 인물 썸네일 (#194). 범인이든 아니든 같은 그림 (ART.md §6) */}
+                <CardImage
+                  src={characterImage(character.get(id)?.id ?? "", "thumb")}
+                  ratio="1 / 1"
+                  sizes="200px"
                 />
                 <CharacterLabel c={character.get(id)} />
                 {ghost && (

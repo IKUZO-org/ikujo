@@ -13,6 +13,7 @@ import { Button } from "./Button";
  * isPrivate: 개인(비밀) 화면 표시. 5px 테두리 + 맨 위 "나만 보기" 띠 (§4). 범인에게도 같은 모양
  * 틀은 화면 높이(100dvh)에 고정하고 가운데만 스크롤한다. 상단 바와 아래 버튼은 늘 화면 안에 있다 (#169)
  * scrollKey: 바뀌면 가운데 스크롤을 맨 위로 돌린다 (라운드 탭 전환)
+ * center: 그래픽 없는 화면에서 글을 아래 버튼 위가 아니라 가운데 영역의 세로 가운데에 둔다 (해설 마지막 "한 판 더", #212)
  */
 export function GameScreen({
   top,
@@ -22,6 +23,7 @@ export function GameScreen({
   bottom,
   isPrivate = false,
   scrollKey,
+  center = false,
 }: {
   top?: ReactNode;
   graphic?: ReactNode;
@@ -31,6 +33,7 @@ export function GameScreen({
   bottom?: ReactNode;
   isPrivate?: boolean;
   scrollKey?: string;
+  center?: boolean;
 }) {
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -48,7 +51,7 @@ export function GameScreen({
         {/* 상단 바는 그대로 두고 본문과 버튼만 살짝 나타난다 (QA #136) */}
         <main ref={mainRef} className="screen-enter absolute inset-0 flex flex-col overflow-y-auto">
           {/* 가림 버튼은 글 위 빈 칸에 둔다: 글이 길어도 가려지지 않고, 빈 칸을 끌어도 글이 스크롤된다 */}
-          <div className="flex min-h-24 flex-1">{cover}</div>
+          <div className={`flex flex-1 ${center ? "" : "min-h-24"}`}>{cover}</div>
           <div
             className={`flex shrink-0 flex-col items-center gap-(--space-2) px-(--space-4) pb-(--space-3) text-center ${
               graphic ? "bg-(image:--graphic-fade) pt-(--graphic-fade-height)" : "pt-(--space-4)"
@@ -56,6 +59,8 @@ export function GameScreen({
           >
             {children}
           </div>
+          {/* 위아래 빈 칸이 같이 늘어나 글이 세로 가운데에 온다 */}
+          {center && <div className="flex-1" />}
         </main>
       </div>
       {bottom && (
@@ -156,13 +161,29 @@ export function Tabs<T extends string>({
 
 // 카드, 뱃지, 이름표 -----------------------------------------------------------------
 
-/** 지난 단서 목록 한 줄 (§6 Card) */
-export function Card({ children }: { children: ReactNode }) {
+/** 목록 한 줄 카드 (§6 Card). 기본은 가운데 정렬.
+ * `left`: 여러 줄로 읽는 글(단서, 해설)만 왼쪽 정렬 (#202) */
+export function Card({ children, left = false }: { children: ReactNode; left?: boolean }) {
   return (
-    <li className="w-full rounded-(--radius-sm) bg-(--color-surface) p-(--space-3) text-center text-(length:--text-md) whitespace-pre-line">
+    <li
+      className={`w-full rounded-(--radius-sm) bg-(--color-surface) p-(--space-3) text-(length:--text-md) whitespace-pre-line ${left ? "text-left" : "text-center"}`}
+    >
       {children}
     </li>
   );
+}
+
+/**
+ * 글의 줄(\n)마다 따로 두고, 줄 안에서 접힐 때 끝줄이 한 어절로 남지 않게 한다 (text-pretty, #202).
+ * balance 는 두 줄 길이만 맞추느라 "바꾸라고 / 했다." 처럼 뜻 중간을 잘라서 쓰지 않는다.
+ * keep-all 은 앱 전체에 그대로 두고 이 컴포넌트 안에서만 줄 끝을 다듬는다
+ */
+export function PrettyLines({ text }: { text: string }) {
+  return text.split("\n").map((l, i) => (
+    <span key={i} className="block text-pretty">
+      {l}
+    </span>
+  ));
 }
 
 /** "새 단서" 표시: 레드 알약 (§6 화면 안에서 같이 쓰는 모양) */
@@ -207,7 +228,8 @@ export function Toast({ children }: { children: ReactNode }) {
 
 /**
  * 아래에서 올라오는 시트 (§6 Sheet). surface 면, 위 모서리 radius-md, shadow-overlay, 뒤는 검게 가림, 손잡이 막대.
- * 뒤를 누르거나 Esc, "닫기" 로 닫는다
+ * 뒤를 누르거나 Esc, "닫기" 로 닫는다.
+ * 내용이 길어도 화면 맨 위까지 차지 않게 위에 뒤(64px, 누르는 곳 44px 이상)를 남긴다: 단서가 길면 뒤를 누를 자리가 없었다 (#209)
  */
 export function Sheet({
   title,
@@ -224,7 +246,7 @@ export function Sheet({
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
   return (
-    <div className="fixed inset-0 z-30 flex justify-center">
+    <div className="fixed inset-0 z-30 flex justify-center pt-[calc(env(safe-area-inset-top)+var(--space-6)*2)]">
       <button
         type="button"
         aria-label="닫기"
@@ -235,7 +257,7 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative mt-auto flex max-h-dvh w-full max-w-[430px] flex-col overflow-y-auto gap-(--space-3) rounded-t-(--radius-md) bg-(--color-surface) px-(--space-4) pt-(--space-2) pb-[max(env(safe-area-inset-bottom),var(--space-4))] text-center text-(--color-text) shadow-(--shadow-overlay)"
+        className="relative mt-auto flex max-h-full w-full max-w-[430px] flex-col overflow-y-auto gap-(--space-3) rounded-t-(--radius-md) bg-(--color-surface) px-(--space-4) pt-(--space-2) pb-[max(env(safe-area-inset-bottom),var(--space-4))] text-center text-(--color-text) shadow-(--shadow-overlay)"
       >
         <span
           aria-hidden

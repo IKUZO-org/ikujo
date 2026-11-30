@@ -8,7 +8,7 @@
 // 눌러서 보기 뒤 그래픽 영역: 정지 그림 ghost-r2 (흐릿한 복도와 지나간 흔적. 사람 모양은 그리지 않는다, BR-006, #158)
 import { useCallback, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import { Chip, GameScreen, Sheet, usePrivateReveal } from "@/components/game";
+import { Chip, GameScreen, PrettyLines, Sheet, usePrivateReveal } from "@/components/game";
 import { GameImage } from "@/components/GameImage";
 import { ErrorLine } from "@/components/Screen";
 import { readItem, writeItem } from "@/lib/session-item";
@@ -131,16 +131,19 @@ const GUIDE: [string, string][] = [
 function GuideSheet({ onClose }: { onClose: () => void }) {
   return (
     <Sheet title="유령이 할 수 있는 것" onClose={onClose}>
-      <p className="text-(length:--text-md) text-(--color-text-muted)">
+      {/* 안내와 칩 목록은 여러 줄로 읽는 설명이라 같은 왼쪽 선에서 시작. 시트 제목은 가운데 (#202) */}
+      <p className="w-full text-left text-(length:--text-md) text-(--color-text-muted)">
         범인과 스친 흐릿한 기억으로 산 사람들이 범인을 찾게 도와요
       </p>
-      <dl className="flex flex-col gap-(--space-3)">
+      <dl className="flex w-full flex-col gap-(--space-3) text-left">
         {GUIDE.map(([term, desc]) => (
-          <div key={term} className="flex flex-col items-center gap-(--space-1)">
+          <div key={term} className="flex flex-col items-start gap-(--space-1)">
             <dt>
               <Chip>{term}</Chip>
             </dt>
-            <dd className="text-(length:--text-md)">{desc}</dd>
+            <dd className="text-(length:--text-md)">
+              <PrettyLines text={desc} />
+            </dd>
           </div>
         ))}
       </dl>

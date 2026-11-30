@@ -3,15 +3,17 @@
 // 내용은 PRD §28 사건 개요와 타임라인 중 공개해도 되는 것만 (범인의 행동 22:00~22:10 은 넣지 않는다, BR-001).
 // TTS 는 쓰지 않는다(D-024): 글로만. 그래픽 영역에는 오프닝 영상 V-01 을 튼다 (FR-081, #101).
 // 영상이 없거나 못 틀어도 글만으로 진행된다 (PRD §24).
-// "다음"은 각자. 마지막에서 ready(intro). 모두 누르거나 3분이 지나면 서버가 S-08 로 넘긴다 (spec S-07)
-// 영상과 장면(점, 글)은 같이 간다 (#141): 영상이 흐르면 컷 시각에 맞춰 장면이 넘어가고, "다음"을 먼저 누르면 영상이 그 장면으로 건너뛴다
+// 영상과 장면(점, 글)은 같이 간다 (#141): 영상이 흐르면 컷 시각에 맞춰 장면이 넘어간다.
+// 영상이 도는 동안에는 버튼이 없고, 끝나면 마지막 장면에서 버튼이 나온다 (#198).
+// 영상을 못 틀거나 도중에 멈추면 장면마다 "다음"으로 넘긴다 (#198)
+// 마지막 장면의 버튼은 각자 누른다. 누르면 ready(intro). 모두 누르거나 3분이 지나면 서버가 S-08 로 넘긴다 (spec S-07)
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Chip, GameScreen } from "@/components/game";
 import { GameVideo } from "@/components/GameVideo";
 import { ErrorLine } from "@/components/Screen";
 import { playSound } from "@/lib/sound";
-import { beatAt, OPENING_BEAT_STARTS } from "@/lib/opening-beats";
+import { beatAt } from "@/lib/opening-beats";
 import { readItem } from "@/lib/session-item";
 import { markOpeningDone, playedKey } from "@/lib/video";
 import { ready } from "@/server/actions/phase";
@@ -62,11 +64,14 @@ export function Opening({
 }) {
   // 영상을 이미 끝까지 본 뒤 새로 고쳤으면 영상은 마지막 장면에 멈춰 있으므로 글도 마지막 장면부터 (#141).
   // 방 화면은 방 상태를 읽은 뒤 브라우저에서만 그려져서 처음부터 저장소를 읽어도 된다 (GameVideo 와 같음)
-  const [i, setI] = useState(() =>
-    readItem(playedKey(game.id, "v-01")) !== null ? BEATS.length - 1 : 0,
-  );
-  // "다음"으로 넘긴 장면의 영상 시각. 영상도 그 장면으로 건너뛴다 (#141)
-  const [seekTo, setSeekTo] = useState<number | null>(null);
+  const [seen] = useState(() => readItem(playedKey(game.id, "v-01")) !== null);
+  const [i, setI] = useState(seen ? BEATS.length - 1 : 0);
+  // 영상이 도는 중인지 (#198). 이미 봤으면 처음부터 아니다. 끝났거나 못 틀면(움직임 줄이기, 못 불러옴) 꺼진다
+  const [playing, setPlaying] = useState(!seen);
+  // 영상이 한 번이라도 멈췄는지 (#198). 멈추면 못 틀 때처럼 장면마다 "다음"을 보인다.
+  // 다시 흘러도 숨기지 않는다: 멈춘 사이 글을 앞서 넘긴 뒤 버튼이 사라지면 글과 영상이 어긋난 채 남는다
+  const [stalled, setStalled] = useState(false);
+  const hideButton = playing && !stalled && !game.ready.mine;
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
   const done = game.ready.mine;
@@ -80,11 +85,8 @@ export function Opening({
   }
 
   function next() {
-    if (!last) {
-      // 영상을 못 틀었거나 이미 봤으면 GameVideo 가 건너뛰기를 무시하고, 글만 넘어간다 (PRD §24)
-      setSeekTo(OPENING_BEAT_STARTS[i + 1]);
-      return setI(i + 1);
-    }
+    // 영상을 못 틀었거나 멈췄으면 글만 장면마다 넘긴다 (PRD §24, #198)
+    if (!last) return setI(i + 1);
     setError(null);
     startTransition(async () => {
       const since = performance.now();
@@ -102,12 +104,15 @@ export function Opening({
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
     // 영상을 이미 끝까지 본 뒤 새로 고쳤으면 기다리지 않고 OP-02 로
-    if (readItem(playedKey(game.id, "v-01")) !== null) markOpeningDone(game.id);
+    if (seen) markOpeningDone(game.id);
     return () => {
       if (timer.current) clearTimeout(timer.current);
     };
-  }, [game.id]);
+  }, [game.id, seen]);
   function videoDone(how: "ended" | "skipped") {
+    setPlaying(false);
+    // 끝까지 봤으면 마지막 장면으로. 못 틀었으면 글은 그 자리에 남아 "다음"으로 넘긴다
+    if (how === "ended") setI(BEATS.length - 1);
     playSound(how === "ended" ? "op-08" : "op-05", { isHost });
     timer.current = setTimeout(() => {
       if (how === "ended") playSound("op-04", { isHost });
@@ -125,7 +130,7 @@ export function Opening({
           isHost={isHost}
           onEnded={videoDone}
           onTime={onVideoTime}
-          seekTo={seekTo}
+          onStall={(s) => s && setStalled(true)}
         />
       }
       bottom={
@@ -136,8 +141,10 @@ export function Opening({
               모두 누르면 인물 카드로 넘어가요
             </p>
           )}
+          {/* 영상이 도는 동안에도 자리는 잡아 두고 보이지만 않게: 버튼이 나올 때 화면 틀이 움직이지 않게 (#198) */}
           <Button
             onClick={next}
+            className={hideButton ? "invisible" : ""}
             disabled={pending || done}
             count={last || done ? { n: game.ready.count, of: game.ready.total } : undefined}
           >
