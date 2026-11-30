@@ -201,7 +201,7 @@ export function Reveal({
 const name = (w: Who) => `${w.nickname} (${w.character})`;
 
 function Text({ children }: { children: ReactNode }) {
-  return <p className="text-(length:--text-md)">{children}</p>;
+  return <p className="text-(length:--text-md) whitespace-pre-line">{children}</p>;
 }
 
 function List({ children }: { children: ReactNode }) {

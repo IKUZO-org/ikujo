@@ -141,7 +141,7 @@ export function Tabs<T extends string>({
 /** 지난 단서 목록 한 줄 (§6 Card) */
 export function Card({ children }: { children: ReactNode }) {
   return (
-    <li className="w-full rounded-(--radius-sm) bg-(--color-surface) p-(--space-3) text-center text-(length:--text-md)">
+    <li className="w-full rounded-(--radius-sm) bg-(--color-surface) p-(--space-3) text-center text-(length:--text-md) whitespace-pre-line">
       {children}
     </li>
   );
