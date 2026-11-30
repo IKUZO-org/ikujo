@@ -31,6 +31,9 @@ const LAST_FRAME_GAP_S = 0.05;
 // 트는 중인데 재생 시각이 이만큼 늘지 않으면 멈춘 것으로 본다 (#198, 제안).
 // 짧은 버퍼링은 넘기고, 사람이 "멈췄다"고 느끼기 전에 버튼을 보여 줄 만한 길이
 const STALL_MS = 3000;
+// 아직 한 번도 흐르지 않았을 때는 더 기다린다 (#198, 제안): 첫 로딩이 조금 늦은 것을 멈춤으로 보지 않게.
+// 처음부터 아예 안 흐르면(아주 느린 망) 이 시간 뒤에는 멈춤으로 본다. 자동 재생이 막히면 못 틂(fail)으로 따로 간다
+const START_STALL_MS = 8000;
 const STALL_CHECK_MS = 500;
 
 const soundSnapshot = () => isOn("sound");
@@ -156,13 +159,16 @@ export function GameVideo({
         last = v.currentTime;
         since = Date.now();
         if (stalled) stall.current?.((stalled = false));
-      } else if (!stalled && Date.now() - since >= STALL_MS) {
+      } else if (!stalled && Date.now() - since >= (last > 0 ? STALL_MS : START_STALL_MS)) {
         stall.current?.((stalled = true));
       }
     }, STALL_CHECK_MS);
     // 다른 앱에 다녀와 멈춘 채면 돌아왔을 때 한 번 다시 틀어 본다. 막히면(iOS 등) 위 멈춤 살피기가 버튼을 보여 준다
     const onVisible = () => {
-      if (document.visibilityState === "visible" && v.paused && !v.ended) v.play().catch(() => {});
+      if (document.visibilityState !== "visible") return;
+      // 숨어 있던 동안은 재지 않는다: 돌아오자마자 멈춤으로 보고 버튼이 번쩍이지 않게
+      since = Date.now();
+      if (v.paused && !v.ended) v.play().catch(() => {});
     };
     document.addEventListener("visibilitychange", onVisible);
     return () => {
