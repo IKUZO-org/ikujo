@@ -28,6 +28,7 @@ import { Opening } from "./opening";
 import { Reveal } from "./reveal";
 import { PhaseBar } from "./phase-bar";
 import { Round } from "./round";
+import { RoundIntro } from "./round-intro";
 import { Vote } from "./vote";
 
 const MIN_PLAYERS = 4;
@@ -55,10 +56,11 @@ export function RoomView() {
   // r2 이후 덮는 화면(속보, 녹화 끊김, 출몰). 라운드 단계에서만 그린다
   const ghostCover = useGhostCover(game, isGhost, !!state?.me.isHost);
 
-  // 라운드에서 모두 준비하면 토스트 뒤 다 같이 "토론 중" (#138). 희생자 폰은 "사망" 그대로, 토스트도 없음
-  const roundKey = game?.round && !isGhost ? `${game.id}:${game.phase}` : null;
-  const allReady = !!game && game.ready.total > 0 && game.ready.count >= game.ready.total;
-  const talk = useTalk(roundKey, allReady);
+  // 안내에서 토론으로 바뀌는 순간 "토론 시작" 토스트 뒤 "토론 중" (#138, #184). 희생자 폰은 "사망" 그대로, 토스트도 없음.
+  // 키는 라운드 번호라 안내와 토론이 같은 키: 이 폰에서 안내를 본 때만 토스트, 토론 중 새로 고침하면 바로 "토론 중"
+  const roundN = game?.round?.n ?? game?.roundIntro?.n;
+  const roundKey = game && roundN && !isGhost ? `${game.id}:${roundN}` : null;
+  const talk = useTalk(roundKey, !!game?.round);
   // 상단 바 내 이름은 인물 카드를 열어 본 뒤부터 (#171). 새로 고침하면 열었는지 잊으니 확인 완료(ready)로도 본다
   const [cardOpenedFor, setCardOpenedFor] = useState<string | null>(null);
   const step = game ? (PHASES as readonly string[]).indexOf(game.phase) : -1;
@@ -131,6 +133,23 @@ export function RoomView() {
           onOpen={onCardOpen}
         />
       );
+    case "r1i":
+    case "r2i":
+    case "r3i":
+      if (!game.roundIntro) return null;
+      return (
+        <>
+          <RoundIntro
+            key={`${game.id}:${game.phase}`}
+            game={game}
+            intro={game.roundIntro}
+            canReady={!isGhost}
+            top={top}
+            reload={load}
+          />
+          {ghostCover}
+        </>
+      );
     case "r1":
     case "r2":
     case "r3": {
@@ -157,10 +176,8 @@ export function RoomView() {
               isHost={state.me.isHost}
               // 덮는 화면이 떠 있는 동안은 라운드 영상을 틀지 않는다. 닫으면 그때 튼다
               videoReady={ghostCover === null}
-              talking={talk.talking}
               toast={talk.toast}
               top={top}
-              reload={load}
             />
           )}
           {ghostCover}
@@ -316,7 +333,7 @@ function Lobby({
             {copyFailed ? "복사하지 못했어요. 코드를 직접 알려 주세요" : "눌러서 복사"}
           </span>
         </button>
-        {toast && <Toast side="top">복사했어요</Toast>}
+        {toast && <Toast>복사했어요</Toast>}
       </>
 
       <h2 className="text-(length:--text-lg)">

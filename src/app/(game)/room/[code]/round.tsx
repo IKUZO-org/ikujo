@@ -10,7 +10,7 @@
 // 소리 (sound.md 라운드 공통, #110): 새 공용 단서 RD-03 은 방장 폰만. 속삭임 GH-03 은 내지 않는다 (#164, useClueAlert).
 // 새 개인 단서 RD-02 는 내지 않는다 (보류, PO 확인): 범인을 가리키는 단서는 범인에게 가지 않아(assign.ts)
 // 범인 폰이 라운드 시작 때 조용할 때가 많고, 소리는 옆 사람도 들어 범인이 드러날 수 있다 (BR-001, sound.md 규칙 4)
-import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import {
   Card,
@@ -24,13 +24,11 @@ import {
 } from "@/components/game";
 import { GameImage } from "@/components/GameImage";
 import { GameVideo } from "@/components/GameVideo";
-import { ErrorLine } from "@/components/Screen";
 import { groupLines, splitClue, type ClueLine } from "@/lib/clue-text";
 import { readItem, writeItem } from "@/lib/session-item";
 import { vibrate } from "@/lib/settings";
 import { playSound } from "@/lib/sound";
 import { buzzesFor } from "@/lib/sound-cues";
-import { ready } from "@/server/actions/phase";
 import type { MineState } from "@/server/reads";
 import type { GameState } from "@/server/rooms/core";
 import type { VideoId } from "@/lib/video";
@@ -63,29 +61,22 @@ export function Round({
   mine,
   isHost,
   videoReady = true,
-  talking = false,
   toast = false,
   top,
-  reload,
 }: {
   game: RoundGame;
   mine: MineState | null;
   isHost: boolean;
   /** false 면 라운드 영상을 아직 틀지 않는다 (덮는 화면이 떠 있음) */
   videoReady?: boolean;
-  /** 모두 준비하고 토스트가 사라졌는지. 버튼이 "토론 중" (#138) */
-  talking?: boolean;
-  /** 모두 준비한 순간 3초: 버튼 바로 위에 "이제 이야기를 나눠 보세요" (#138) */
+  /** 안내에서 토론으로 바뀐 순간 3초: "토론 시작" (#184) */
   toast?: boolean;
   top: ReactNode;
-  reload: (since?: number) => Promise<void>;
 }) {
   // 고른 탭은 이 판, 이 라운드 동안 기억한다: 새로 고쳐도 그 탭으로 (AC-NFR-002, #44).
   // 라운드가 바뀌면 key 가 달라 "모두의 단서"부터 (새 공용 단서를 먼저 보게)
   const tabKey = `last-one:round-tab:${game.id}:${game.phase}`;
   const [tab, setTab] = useState<Tab>(() => (readItem(tabKey) === "mine" ? "mine" : "public"));
-  const [error, setError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
   const reveal = usePrivateReveal();
   const [sheet, setSheet] = useState(false);
   const myClues = mine?.clues ?? null;
@@ -108,16 +99,6 @@ export function Round({
   }
 
   const closeSheet = () => setSheet(false);
-
-  function markReady() {
-    setError(null);
-    startTransition(async () => {
-      const since = performance.now();
-      const r = await ready(game.id, game.phase);
-      if ("error" in r) setError(r.error);
-      await reload(since);
-    });
-  }
 
   const showMine = tab === "mine" && reveal.open && myClues !== null;
   const video = ROUND_VIDEO[game.phase];
@@ -173,24 +154,11 @@ export function Round({
               { value: "mine", label: "내 단서", dot: clues.unseen },
             ]}
           />
-          <ErrorLine message={error} />
-          {game.ready.mine && (
-            <p className="text-center text-(length:--text-sm) text-(--color-text-muted)">
-              {n < 3 ? "시간이 끝나면 다음 라운드로 넘어가요" : "시간이 끝나면 투표로 넘어가요"}
-            </p>
-          )}
-          {/* 토스트는 버튼 바로 위에 겹쳐 뜬다 (#138) */}
-          <div className="relative">
-            {toast && <Toast>이제 이야기를 나눠 보세요</Toast>}
-            <Button
-              onClick={markReady}
-              disabled={pending || game.ready.mine}
-              count={{ n: game.ready.count, of: game.ready.total }}
-            >
-              {/* 누르면 "준비했어요", 모두 누르고 토스트가 사라지면 상단과 같이 "토론 중" (#138) */}
-              {talking ? "토론 중" : game.ready.mine ? "준비했어요" : "준비 완료"}
-            </Button>
-          </div>
+          {/* 준비는 라운드 전 안내에서 받는다. 토론은 시간으로만 끝난다 (#184, OQ-007) */}
+          {toast && <Toast>토론 시작</Toast>}
+          <p className="text-center text-(length:--text-sm) text-(--color-text-muted)">
+            {n < 3 ? "시간이 끝나면 다음 라운드로 넘어가요" : "시간이 끝나면 투표로 넘어가요"}
+          </p>
         </>
       }
     >
