@@ -138,7 +138,9 @@ export function Round({
         />
       )
     : bgImage;
-  const graphic = tab === "mine" ? undefined : publicGraphic;
+  // 내 단서 탭에도 그 라운드 배경 그림을 깐다 (#195, 플레이테스트 3차 2회 2, 12번). 영상은 공용 탭에서만 튼다
+  // (같은 영상이 두 번 돌거나 소리가 겹치지 않게). 배경은 공용 그림이라 개인 화면에 깔아도 새는 것이 없다
+  const graphic = tab === "mine" ? bgImage : publicGraphic;
 
   return (
     <GameScreen

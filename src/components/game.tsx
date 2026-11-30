@@ -13,6 +13,7 @@ import { Button } from "./Button";
  * isPrivate: 개인(비밀) 화면 표시. 5px 테두리 + 맨 위 "나만 보기" 띠 (§4). 범인에게도 같은 모양
  * 틀은 화면 높이(100dvh)에 고정하고 가운데만 스크롤한다. 상단 바와 아래 버튼은 늘 화면 안에 있다 (#169)
  * scrollKey: 바뀌면 가운데 스크롤을 맨 위로 돌린다 (라운드 탭 전환)
+ * center: 그래픽 없는 화면에서 글을 아래 버튼 위가 아니라 가운데 영역의 세로 가운데에 둔다 (해설 마지막 "한 판 더", #212)
  */
 export function GameScreen({
   top,
@@ -22,6 +23,7 @@ export function GameScreen({
   bottom,
   isPrivate = false,
   scrollKey,
+  center = false,
 }: {
   top?: ReactNode;
   graphic?: ReactNode;
@@ -31,6 +33,7 @@ export function GameScreen({
   bottom?: ReactNode;
   isPrivate?: boolean;
   scrollKey?: string;
+  center?: boolean;
 }) {
   const mainRef = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -48,7 +51,7 @@ export function GameScreen({
         {/* 상단 바는 그대로 두고 본문과 버튼만 살짝 나타난다 (QA #136) */}
         <main ref={mainRef} className="screen-enter absolute inset-0 flex flex-col overflow-y-auto">
           {/* 가림 버튼은 글 위 빈 칸에 둔다: 글이 길어도 가려지지 않고, 빈 칸을 끌어도 글이 스크롤된다 */}
-          <div className="flex min-h-24 flex-1">{cover}</div>
+          <div className={`flex flex-1 ${center ? "" : "min-h-24"}`}>{cover}</div>
           <div
             className={`flex shrink-0 flex-col items-center gap-(--space-2) px-(--space-4) pb-(--space-3) text-center ${
               graphic ? "bg-(image:--graphic-fade) pt-(--graphic-fade-height)" : "pt-(--space-4)"
@@ -56,6 +59,8 @@ export function GameScreen({
           >
             {children}
           </div>
+          {/* 위아래 빈 칸이 같이 늘어나 글이 세로 가운데에 온다 */}
+          {center && <div className="flex-1" />}
         </main>
       </div>
       {bottom && (

@@ -106,6 +106,8 @@ export function Reveal({
     return (
       <GameScreen
         top={top}
+        // 그래픽이 없어 위가 비어 보여 글을 세로 가운데에 둔다 (#212)
+        center
         bottom={
           <>
             <ErrorLine message={error} />
