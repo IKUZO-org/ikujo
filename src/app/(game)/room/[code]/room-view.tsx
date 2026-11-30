@@ -131,6 +131,7 @@ export function RoomView({ title }: { title: string }) {
               players={state.players}
               mine={mine}
               top={top}
+              covered={ghostCover !== null}
               reload={load}
             />
           ) : (
