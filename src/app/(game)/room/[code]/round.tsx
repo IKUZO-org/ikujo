@@ -13,6 +13,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import {
+  PrettyLines,
   Card,
   Chip,
   GameScreen,
@@ -272,18 +273,18 @@ function ClueCards({ clues }: { clues: Clue[] }) {
 }
 
 // 단서 하나 = 카드 하나: [제목] 은 칩, 나머지는 본문. 시간으로 시작하는 줄이 이어지면 타임라인 (#182).
-// 타임라인만 점과 시간을 맞추려고 왼쪽 정렬한다 (DESIGN.md 원칙 3 의 예외)
 // 단서 그림 (#194, docs/art/clues.md): 카드 맨 위에 5:4 자리. 그림은 세로 2:3 이고 물건은 세로 23~77% 안전 상자 안이라
 // 5:4 로 가운데를 잘라도 물건이 남는다. 섬 약도(이름표가 위아래까지), 미션 영상과 R3 원본(녹화, 카메라 표시가 가장자리에)은 전체 보이기
 const CLUE_IMAGE_WHOLE = ["o-island-map", "o-mission-video", "r-original"];
 
+// 여러 줄로 읽는 정보라 칩, 글, 타임라인 모두 왼쪽에서 시작한다 (#202, DESIGN.md 원칙 3 의 예외)
 function ClueCard({ id, text }: { id: string; text: string }) {
   const { title, lines } = splitClue(text);
   const blocks = groupLines(lines);
   const src = clueImage(id);
   return (
-    <Card>
-      <span className="flex flex-col items-center gap-(--space-2)">
+    <Card left>
+      <span className="flex flex-col items-start gap-(--space-2)">
         {src && (
           <CardImage
             src={src}
@@ -295,7 +296,9 @@ function ClueCard({ id, text }: { id: string; text: string }) {
         {title && <Chip>{title}</Chip>}
         {blocks.map((b, i) =>
           b[0].time === null ? (
-            <span key={i}>{b.map((l) => l.text).join("\n")}</span>
+            <span key={i}>
+              <PrettyLines text={b.map((l) => l.text).join("\n")} />
+            </span>
           ) : (
             <Timeline key={i} lines={b} />
           ),
@@ -307,7 +310,7 @@ function ClueCard({ id, text }: { id: string; text: string }) {
 
 function Timeline({ lines }: { lines: ClueLine[] }) {
   return (
-    <ol className="flex w-full flex-col text-left">
+    <ol className="flex w-full flex-col">
       {lines.map((l, i) => (
         <li key={i} className="flex gap-(--space-2)">
           <span aria-hidden className="flex w-2 shrink-0 flex-col items-center pt-(--space-2)">
@@ -315,7 +318,7 @@ function Timeline({ lines }: { lines: ClueLine[] }) {
             {i < lines.length - 1 && <span className="w-px flex-1 bg-(--color-border)" />}
           </span>
           <span className="pb-(--space-2) font-bold tabular-nums">{l.time}</span>
-          <span className="min-w-0 flex-1 pb-(--space-2)">{l.text}</span>
+          <span className="min-w-0 flex-1 pb-(--space-2) text-pretty">{l.text}</span>
         </li>
       ))}
     </ol>

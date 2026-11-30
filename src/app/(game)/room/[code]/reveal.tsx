@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { CardImage } from "@/components/CardImage";
-import { Card, GameScreen } from "@/components/game";
+import { Card, GameScreen, PrettyLines } from "@/components/game";
 import { GameImage } from "@/components/GameImage";
 import { GameVideo } from "@/components/GameVideo";
 import { ErrorLine } from "@/components/Screen";
@@ -217,6 +217,15 @@ function Text({ children }: { children: ReactNode }) {
   return <p className="text-(length:--text-md) whitespace-pre-line">{children}</p>;
 }
 
+// Card 의 left 와 같은 기준 (#202)
+function LeftText({ text }: { text: string }) {
+  return (
+    <p className="w-full text-left text-(length:--text-md)">
+      <PrettyLines text={text} />
+    </p>
+  );
+}
+
 function List({ children }: { children: ReactNode }) {
   return <ul className="flex w-full flex-col gap-(--space-2)">{children}</ul>;
 }
@@ -341,10 +350,9 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
       body: (
         <List>
           {body.redHerrings.map((r) => (
-            <Card key={r.clue}>
-              {r.clue}
-              <br />
-              <span className="text-(--color-text-muted)">
+            <Card key={r.clue} left>
+              <PrettyLines text={r.clue} />
+              <span className="block text-pretty text-(--color-text-muted)">
                 {r.suspect}: {r.truth}
               </span>
             </Card>
@@ -354,7 +362,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
     },
     {
       title: "3주 차 사고의 진실",
-      body: <Text>{body.pastTruth}</Text>,
+      body: <LeftText text={body.pastTruth} />,
       // V-09 가 나오는 동안 RV-03 BGM 은 줄이지 않는다 (R-13 "개발과 정한다", `제안` #112):
       // 겹치면 앱 소리가 우선이고, V-09 소리는 멜로디 없이 밤바람과 파도만 작게 깔도록 만들어 피아노와 겹쳐도 된다.
       // 카드는 각자 금방 넘겨서 BGM 을 줄였다 키우면 그 사이 오르내림이 더 어수선하다
