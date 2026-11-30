@@ -53,6 +53,18 @@ describe("buildReveal", () => {
   });
 });
 
+describe("결정적 실수는 이번 판에 나온 현장 카드 기준 (시나리오 3판)", () => {
+  it("나온 변형 카드에 mistake 가 있으면 그 글, 없으면 범인 기본 글", () => {
+    const variant = scenario.clues.find((c) => c.mistake && c.pointsTo?.includes("fav"))!;
+    expect(buildReveal(scenario, { ...input, clueIds: [variant.id] }).mistake).toBe(
+      variant.mistake,
+    );
+    expect(buildReveal(scenario, { ...input, clueIds: [] }).mistake).toBe(
+      scenario.culprits.find((c) => c.character === "fav")!.mistake,
+    );
+  });
+});
+
 describe("writePersonal", () => {
   it("LLM 이 실패하면 null 이고, 나머지 카드는 LLM 없이 다 나온다 (AC-070)", async () => {
     const failing = {
@@ -63,7 +75,7 @@ describe("writePersonal", () => {
     };
     expect(await writePersonal(scenario, failing, "{}")).toBeNull();
     const body = buildReveal(scenario, input);
-    expect(body.culprit.who.character).toBe("국민 호감 1위");
+    expect(body.culprit.who.character).toBe(scenario.characters.find((c) => c.id === "fav")!.name);
     expect(body.timeline).toHaveLength(scenario.timeline.length);
     expect(body.redHerrings).toHaveLength(scenario.redHerrings.length);
     expect(body.ghost.matches.map((w) => w.nickname)).toEqual(["A"]);

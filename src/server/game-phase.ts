@@ -2,7 +2,6 @@
 // Server Action(src/server/actions/phase.ts)이 세션을 확인한 뒤 부르고, 테스트는 로컬 DB 로 바로 부른다.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import scenario from "../../scenarios/live-death.json";
 import {
   canAdvance,
   decideTally,
@@ -12,7 +11,9 @@ import {
   voteRound,
   type Phase,
 } from "./phase";
+import { publicCluesFor } from "@/lib/scenario/public-clues";
 import { createReveal } from "./game-reveal";
+import { loadScenario } from "./scenario";
 import { broadcast } from "./realtime";
 
 export type PhaseResult =
@@ -219,21 +220,20 @@ export async function advancePhase(
   // 아래는 이 단계를 넘긴 한 번의 호출만 한다
   const round = roundOf(to);
   if (round) {
-    // r3 반전 단서는 범인 후보마다 하나씩 있어서, 이번 판 범인을 가리키는 것만 연다 (BR-009, spec §5).
-    // 범인은 서버 안에서만 쓰고 응답이나 신호에 싣지 않는다
-    let culprit: string | null = null;
-    if (round === 3) {
-      const { data: secret } = await db
-        .from("game_secrets")
-        .select("culprit_character")
-        .eq("game_id", gameId)
-        .maybeSingle<{ culprit_character: string }>();
-      culprit = secret?.culprit_character ?? null;
-    }
-    const clues = scenario.clues
-      .filter((c) => c.round === round && c.visibility === "public")
-      .filter((c) => round !== 3 || (culprit !== null && (c.pointsTo ?? []).includes(culprit)))
-      .map((c) => ({ game_id: gameId, clue_id: c.id, round, revealed_at: serverNow }));
+    // r3 원본 영상은 범인이 누구든 네 개 다 연다 (D-034). 그래서 여기서는 범인을 읽지 않는다
+    // needs 가 있는 공용 단서는 그 인물이 이 판에 있을 때만 연다 (예: 5명 판부터 나오는 제나)
+    const { data: cast } = await db
+      .from("assignments")
+      .select("character_id")
+      .eq("game_id", gameId)
+      .returns<{ character_id: string }[]>();
+    const present = new Set((cast ?? []).map((a) => a.character_id));
+    const clues = publicCluesFor(loadScenario(), round, present).map((c) => ({
+      game_id: gameId,
+      clue_id: c.id,
+      round,
+      revealed_at: serverNow,
+    }));
     if (clues.length > 0) {
       await db
         .from("revealed_clues")
