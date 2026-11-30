@@ -52,11 +52,18 @@
 /* @theme 밖에 두어 arbitrary 값으로만 써도 CSS 변수가 빠지지 않고 나온다 */
 :root {
   /* 그래픽 위 글 바탕 (#183 제안, DESIGN.md §5 에 없는 토큰).
-     글 묶음 위쪽 높이만큼 투명에서 --color-bg 로 가고, 글 뒤는 --color-bg 그대로라 대비는 바탕과 같다 */
-  --graphic-fade-height: 96px;
+     글 묶음 위쪽 높이만큼 투명에서 --color-bg 로 가고, 글 뒤는 --color-bg 그대로라 대비는 바탕과 같다.
+     곧게(linear) 바뀌면 위 끝에 경계가 보여, 위로 갈수록 점점 옅어지게 여러 단계로 천천히 바꾼다 (ease-in-out 모양, #225) */
+  --graphic-fade-height: 128px;
   --graphic-fade: linear-gradient(
     to bottom,
-    transparent,
+    transparent 0,
+    color-mix(in srgb, var(--color-bg) 6%, transparent) calc(var(--graphic-fade-height) * 0.15),
+    color-mix(in srgb, var(--color-bg) 20%, transparent) calc(var(--graphic-fade-height) * 0.3),
+    color-mix(in srgb, var(--color-bg) 40%, transparent) calc(var(--graphic-fade-height) * 0.45),
+    color-mix(in srgb, var(--color-bg) 62%, transparent) calc(var(--graphic-fade-height) * 0.6),
+    color-mix(in srgb, var(--color-bg) 82%, transparent) calc(var(--graphic-fade-height) * 0.75),
+    color-mix(in srgb, var(--color-bg) 95%, transparent) calc(var(--graphic-fade-height) * 0.9),
     var(--color-bg) var(--graphic-fade-height)
   );
 }
