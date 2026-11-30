@@ -2,10 +2,13 @@
 // S-13 설정 (FR-091): 상단 바 왼쪽 아이콘(DESIGN.md §6 TopBar)에서 Sheet 로 연다. 소리, 진동, 온보딩 다시 보기.
 // S-01 온보딩 (FR-002): 처음 연 사람에게 4장, 건너뛰기, 마지막 장에서 시작. 설정에서 다시 본다.
 // 값은 모두 이 폰에만 (src/lib/settings.ts)
-import { useState, useSyncExternalStore } from "react";
+import Image from "next/image";
+import { useState, useSyncExternalStore, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/Button";
+import { GameImage } from "@/components/GameImage";
 import { Sheet } from "@/components/game";
+import { characterImage } from "@/lib/character-image";
 import { hasSeenOnboarding, isOn, markOnboardingSeen, setOn, type Toggle } from "@/lib/settings";
 
 export function SettingsButton() {
@@ -83,11 +86,46 @@ function SwitchRow({ name, label }: { name: Toggle; label: string }) {
 }
 
 // 글은 PRD §11 한 판 흐름으로 쓴 임시 문구, 그림은 그래픽 규칙(#23) 전이라 그래픽 영역만 비워 둔다 (DESIGN.md §3)
-const PAGES = [
-  { title: "모여서 하는 추리 게임", body: "4~6명이 한자리에 모여 각자 폰으로 해요" },
-  { title: "내 인물 카드는 나만 봐요", body: "비밀과 알리바이를 보고 얼굴 보며 이야기해요" },
-  { title: "라운드마다 단서가 와요", body: "세 라운드 동안 단서를 모아 범인을 좁혀요" },
-  { title: "범인을 투표로 골라요", body: "투표가 끝나면 진행자가 진실을 풀어 줘요" },
+// 장마다 그래픽 (#196): 새로 뽑지 않고 게임에 쓰는 그림을 다시 쓴다. 단서 그림은 추리 힌트가 안 되는 폰 그림
+const CAST = ["fav", "villain", "athlete", "writer", "influencer", "medic"];
+const PAGES: { title: string; body: string; graphic: ReactNode }[] = [
+  {
+    title: "모여서 하는 추리 게임",
+    body: "4~6명이 한자리에 모여 각자 폰으로 해요",
+    graphic: <GameImage src="/images/assigning.webp" />,
+  },
+  {
+    title: "내 인물 카드는 나만 봐요",
+    body: "비밀과 알리바이를 보고 얼굴 보며 이야기해요",
+    graphic: <GameImage src={characterImage("writer") ?? ""} />,
+  },
+  {
+    title: "라운드마다 단서가 와요",
+    body: "세 라운드 동안 단서를 모아 범인을 좁혀요",
+    graphic: <GameImage src="/images/clue-r-phone.webp" />,
+  },
+  {
+    title: "범인을 투표로 골라요",
+    body: "투표가 끝나면 진행자가 진실을 풀어 줘요",
+    graphic: (
+      <span aria-hidden className="grid w-full grid-cols-3 content-center gap-(--space-2)">
+        {CAST.map((id) => (
+          <span
+            key={id}
+            className="relative block aspect-square overflow-hidden rounded-(--radius-sm) bg-(--color-surface)"
+          >
+            <Image
+              src={characterImage(id, "thumb") ?? ""}
+              alt=""
+              fill
+              sizes="130px"
+              className="object-cover"
+            />
+          </span>
+        ))}
+      </span>
+    ),
+  },
 ];
 
 const noop = () => () => {};
@@ -128,8 +166,10 @@ function Onboarding({ onDone }: { onDone: () => void }) {
             </button>
           )}
         </div>
-        {/* 그래픽 영역: 어셋 전에는 검정 그대로 (DESIGN.md §3) */}
-        <div className="flex-1" />
+        {/* 그래픽 영역 (DESIGN.md §3). 그림을 못 불러와도 넘길 수 있다 (#196) */}
+        <div key={i} className="flex min-h-24 flex-1 py-(--space-4)">
+          {page.graphic}
+        </div>
         <div className="flex flex-col items-center gap-(--space-2) text-center">
           <h2 className="text-(length:--text-xl) font-extrabold">{page.title}</h2>
           <p className="text-(length:--text-md) text-(--color-text-muted)">{page.body}</p>
