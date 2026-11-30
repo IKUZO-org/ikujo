@@ -2,7 +2,6 @@
 // Server Action(src/server/actions/phase.ts)이 세션을 확인한 뒤 부르고, 테스트는 로컬 DB 로 바로 부른다.
 import "server-only";
 import type { SupabaseClient } from "@supabase/supabase-js";
-import scenario from "../../scenarios/live-death.json";
 import {
   canAdvance,
   decideTally,
@@ -12,7 +11,9 @@ import {
   voteRound,
   type Phase,
 } from "./phase";
+import { publicCluesFor } from "@/lib/scenario/public-clues";
 import { createReveal } from "./game-reveal";
+import { loadScenario } from "./scenario";
 import { broadcast } from "./realtime";
 
 export type PhaseResult =
@@ -49,22 +50,26 @@ export async function assignedPlayerIds(db: SupabaseClient, gameId: string): Pro
 }
 
 export async function loadGameForMember(db: SupabaseClient, gameId: string, userId: string) {
-  const { data: game } = await db
-    .from("games")
-    .select("id, room_id, phase, phase_ends_at, revote_candidates")
-    .eq("id", gameId)
-    .maybeSingle<GameRow>();
+  // 판, 내 참가자 줄, 이 판 배정을 한 번에 읽는다 (#135). 내 줄은 판의 방에 있고 나가지 않은 것만 쓴다
+  const [{ data: game }, { data: mine }, assigned] = await Promise.all([
+    db
+      .from("games")
+      .select("id, room_id, phase, phase_ends_at, revote_candidates")
+      .eq("id", gameId)
+      .maybeSingle<GameRow>(),
+    db
+      .from("players")
+      .select("id, room_id")
+      .eq("user_id", userId)
+      .is("left_at", null)
+      .returns<{ id: string; room_id: string }[]>(),
+    assignedPlayerIds(db, gameId),
+  ]);
   if (!game) return null;
-  const { data: player } = await db
-    .from("players")
-    .select("id")
-    .eq("room_id", game.room_id)
-    .eq("user_id", userId)
-    .is("left_at", null)
-    .maybeSingle<{ id: string }>();
+  const player = (mine ?? []).find((p) => p.room_id === game.room_id);
   if (!player) return null;
   // 이 판에 배정이 없으면(다시 하기 뒤에 돌아온 사람) 이 판의 동작은 못 한다
-  if (!(await assignedPlayerIds(db, gameId)).includes(player.id)) return null;
+  if (!assigned.includes(player.id)) return null;
   return { game, playerId: player.id };
 }
 
@@ -145,13 +150,20 @@ export async function advancePhase(
   gameId: string,
   from: Phase,
   now: Date = new Date(),
+  // markReady 가 이미 읽은 판과 준비 수. 있으면 다시 읽지 않는다 (#135)
+  loaded?: { game: GameRow; counts: { ready: number; total: number } },
 ): Promise<PhaseResult> {
   const serverNow = now.toISOString();
-  const found = await loadGameForMember(db, gameId, userId);
-  if (!found) return { error: "이 판의 참가자가 아니에요." };
-  const { game } = found;
+  let game: GameRow;
+  if (loaded) {
+    game = loaded.game;
+  } else {
+    const found = await loadGameForMember(db, gameId, userId);
+    if (!found) return { error: "이 판의 참가자가 아니에요." };
+    game = found.game;
+  }
 
-  const { ready, total } = await readyCounts(db, game, game.phase);
+  const { ready, total } = loaded?.counts ?? (await readyCounts(db, game, game.phase));
   const decision = canAdvance({
     current: game.phase,
     from,
@@ -208,21 +220,20 @@ export async function advancePhase(
   // 아래는 이 단계를 넘긴 한 번의 호출만 한다
   const round = roundOf(to);
   if (round) {
-    // r3 반전 단서는 범인 후보마다 하나씩 있어서, 이번 판 범인을 가리키는 것만 연다 (BR-009, spec §5).
-    // 범인은 서버 안에서만 쓰고 응답이나 신호에 싣지 않는다
-    let culprit: string | null = null;
-    if (round === 3) {
-      const { data: secret } = await db
-        .from("game_secrets")
-        .select("culprit_character")
-        .eq("game_id", gameId)
-        .maybeSingle<{ culprit_character: string }>();
-      culprit = secret?.culprit_character ?? null;
-    }
-    const clues = scenario.clues
-      .filter((c) => c.round === round && c.visibility === "public")
-      .filter((c) => round !== 3 || (culprit !== null && (c.pointsTo ?? []).includes(culprit)))
-      .map((c) => ({ game_id: gameId, clue_id: c.id, round, revealed_at: serverNow }));
+    // r3 원본 영상은 범인이 누구든 네 개 다 연다 (D-034). 그래서 여기서는 범인을 읽지 않는다
+    // needs 가 있는 공용 단서는 그 인물이 이 판에 있을 때만 연다 (예: 5명 판부터 나오는 제나)
+    const { data: cast } = await db
+      .from("assignments")
+      .select("character_id")
+      .eq("game_id", gameId)
+      .returns<{ character_id: string }[]>();
+    const present = new Set((cast ?? []).map((a) => a.character_id));
+    const clues = publicCluesFor(loadScenario(), round, present).map((c) => ({
+      game_id: gameId,
+      clue_id: c.id,
+      round,
+      revealed_at: serverNow,
+    }));
     if (clues.length > 0) {
       await db
         .from("revealed_clues")
@@ -337,8 +348,16 @@ export async function markReady(
   if (error) return { error: "준비를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
 
   const { ready, total } = await readyCounts(db, game, phase);
-  await broadcast(db, game.room_id, { type: "count", ready });
-  // 모두 눌렀으면 그 자리에서 넘긴다. 넘길지는 canAdvance 가 정한다 (r1~r3 은 시간 전엔 안 넘어감, OQ-007)
-  if (total > 0 && ready >= total) await advancePhase(db, userId, gameId, phase, now);
+  // 모두 눌렀으면 그 자리에서 넘긴다. 넘길지는 canAdvance 가 정한다 (r1~r3 은 시간 전엔 안 넘어감, OQ-007).
+  // 넘겼으면 phase 신호로 충분해서 count 신호는 넘기지 못했을 때만 보낸다 (#135)
+  let advanced = false;
+  if (total > 0 && ready >= total) {
+    const r = await advancePhase(db, userId, gameId, phase, now, {
+      game,
+      counts: { ready, total },
+    });
+    advanced = "ok" in r && r.advanced;
+  }
+  if (!advanced) await broadcast(db, game.room_id, { type: "count", gameId, phase, ready });
   return { ok: true, ready, total, serverNow };
 }

@@ -5,14 +5,16 @@
 // 읽기와 room:{id} 신호 구독은 useRoomState 가 한다. 신호에는 비밀이 없다 (data §5)
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState, useTransition, type ReactNode } from "react";
+import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
-import { GameScreen } from "@/components/game";
+import { GameScreen, Toast } from "@/components/game";
 import { ErrorLine, Screen } from "@/components/Screen";
+import { copyText, systemShowsCopyNotice } from "@/lib/copy-text";
 import { playSound } from "@/lib/sound";
 import { useMine } from "@/lib/use-mine";
 import { useRoomSound } from "@/lib/use-room-sound";
 import { useRoomState } from "@/lib/use-room-state";
+import { useTalk } from "@/lib/use-talk";
 import { leaveRoom } from "@/server/actions/leave-room";
 import { startGame } from "@/server/actions/start-game";
 import type { RoomState } from "@/server/rooms/core";
@@ -28,11 +30,12 @@ import { Vote } from "./vote";
 const MIN_PLAYERS = 4;
 const MAX_PLAYERS = 6;
 const WHISPER_POLL_MS = 10_000;
+const COPY_TOAST_MS = 3000; // DESIGN.md §6 Toast "3초 뒤 사라짐"
 
 export function RoomView({ title }: { title: string }) {
   const { code } = useParams<{ code: string }>();
   const router = useRouter();
-  const { state, error: loadError, reload: load, remainingMs } = useRoomState(code);
+  const { state, version, error: loadError, reload: load, remainingMs } = useRoomState(code);
   const game = state?.status === "lobby" ? null : (state?.game ?? null);
   // 단계에 따라 나는 소리. 누가 낼지는 sound-cues.ts SOUND_TARGET (#100)
   useRoomSound(state, remainingMs);
@@ -42,12 +45,17 @@ export function RoomView({ title }: { title: string }) {
   const whisperRounds = (game?.phase === "r2" || game?.phase === "r3") && !isGhost;
   const mine = useMine(
     game && game.phase !== "intro" ? game.id : null,
-    state,
+    version,
     whisperRounds ? WHISPER_POLL_MS : null,
   );
 
   // r2 이후 덮는 화면(속보, 녹화 끊김, 출몰). 라운드 단계에서만 그린다
   const ghostCover = useGhostCover(game, isGhost, !!state?.me.isHost);
+
+  // 라운드에서 모두 준비하면 토스트 뒤 다 같이 "토론 중" (#138). 희생자 폰은 "사망" 그대로, 토스트도 없음
+  const roundKey = game?.round && !isGhost ? `${game.id}:${game.phase}` : null;
+  const allReady = !!game && game.ready.total > 0 && game.ready.count >= game.ready.total;
+  const talk = useTalk(roundKey, allReady);
 
   if (loadError) {
     // 방장이 해설에서 홈으로(endRoom)를 누르면 방이 닫혀 다시 읽기가 "없는 방"이 된다.
@@ -70,7 +78,15 @@ export function RoomView({ title }: { title: string }) {
   if (state.status === "lobby")
     return <Lobby state={state} onLeft={() => router.push("/")} reload={load} />;
 
-  const top = <PhaseBar title={title} phase={game?.phase ?? null} remainingMs={remainingMs} />;
+  const top = (
+    <PhaseBar
+      title={title}
+      phase={game?.phase ?? null}
+      remainingMs={remainingMs}
+      talking={talk.talking}
+      dead={isGhost}
+    />
+  );
 
   // S-06 배정 중: 방은 시작했는데 판이 아직 없다 (AI 배정 중, FR-020)
   if (!game) return <Assigning top={top} />;
@@ -126,6 +142,8 @@ export function RoomView({ title }: { title: string }) {
               isHost={state.me.isHost}
               // 덮는 화면이 떠 있는 동안은 라운드 영상을 틀지 않는다. 닫으면 그때 튼다
               videoReady={ghostCover === null}
+              talking={talk.talking}
+              toast={talk.toast}
               top={top}
               reload={load}
             />
@@ -200,30 +218,42 @@ function Lobby({
 }: {
   state: RoomState;
   onLeft: () => void;
-  reload: () => Promise<void>;
+  reload: (since?: number) => Promise<void>;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
+  // null: 아직 안 누름, true: 복사함, false: 복사 못 함 (QA #136)
+  const [copied, setCopied] = useState<boolean | null>(null);
   const [pending, startTransition] = useTransition();
   const count = state.players.length;
   const canStart = count >= MIN_PLAYERS; // AC-012
 
+  // 복사하면 토스트 "복사했어요" (#145). 안드로이드는 휴대폰이 직접 알림을 띄우므로 앱 토스트는 빼서 한 번만 보이게
+  const [toast, setToast] = useState(false);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(
+    () => () => {
+      if (toastTimer.current) clearTimeout(toastTimer.current);
+    },
+    [],
+  );
+
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(state.code);
-      setCopied(true);
-    } catch {
-      setCopied(false);
-    }
+    const ok = await copyText(state.code);
+    setCopied(ok);
+    if (!ok || systemShowsCopyNotice(navigator.userAgent)) return;
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    setToast(true);
+    toastTimer.current = setTimeout(() => setToast(false), COPY_TOAST_MS);
   }
 
   function start() {
     setError(null);
     startTransition(async () => {
+      const since = performance.now();
       const r = await startGame({ roomId: state.roomId });
       if ("error" in r) setError(r.error);
       else playSound("lb-02", { isHost: state.me.isHost }); // 방장이 시작 누름 (sound.md LB-02)
-      await reload();
+      await reload(since);
     });
   }
 
@@ -258,18 +288,25 @@ function Lobby({
         </>
       }
     >
-      <button
-        type="button"
-        onClick={copy}
-        aria-label={`방 코드 ${state.code} 복사`}
-        className="flex min-h-11 flex-col items-center gap-(--space-1) rounded-(--radius-md) bg-(--color-surface) py-(--space-4)"
-      >
-        <span className="text-(length:--text-sm) text-(--color-text-muted)">방 코드</span>
-        <span className="text-(length:--text-xl) tracking-[0.3em]">{state.code}</span>
-        <span aria-live="polite" className="text-(length:--text-sm) text-(--color-text-muted)">
-          {copied ? "복사했어요" : "눌러서 복사"}
-        </span>
-      </button>
+      <div className="relative">
+        <button
+          type="button"
+          onClick={copy}
+          aria-label={`방 코드 ${state.code} 복사`}
+          className="flex min-h-11 w-full flex-col items-center gap-(--space-1) rounded-(--radius-md) bg-(--color-surface) py-(--space-4)"
+        >
+          <span className="text-(length:--text-sm) text-(--color-text-muted)">방 코드</span>
+          <span className="text-(length:--text-xl) tracking-[0.3em]">{state.code}</span>
+          <span aria-live="polite" className="text-(length:--text-sm) text-(--color-text-muted)">
+            {copied === null
+              ? "눌러서 복사"
+              : copied
+                ? "복사했어요"
+                : "복사하지 못했어요. 코드를 직접 알려 주세요"}
+          </span>
+        </button>
+        {toast && <Toast side="below">복사했어요</Toast>}
+      </div>
 
       <h2 className="text-(length:--text-lg)">
         참가자 {count}/{MAX_PLAYERS}

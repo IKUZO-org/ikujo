@@ -28,7 +28,8 @@ export function GameScreen({
     <div className="relative flex min-h-dvh flex-col bg-(--color-bg) text-(--color-text)">
       {isPrivate && <PrivateBand />}
       {top}
-      <main className="flex flex-1 flex-col px-(--space-4)">
+      {/* 상단 바는 그대로 두고 본문과 버튼만 살짝 나타난다 (QA #136) */}
+      <main className="screen-enter flex flex-1 flex-col px-(--space-4)">
         <div
           aria-hidden={graphic ? undefined : true}
           className="flex min-h-24 flex-1 bg-(--color-bg)"
@@ -40,7 +41,7 @@ export function GameScreen({
         </div>
       </main>
       {bottom && (
-        <div className="sticky bottom-0 flex flex-col gap-(--space-2) bg-(--color-bg) px-(--space-4) pt-(--space-3) pb-[max(env(safe-area-inset-bottom),var(--space-4))]">
+        <div className="screen-enter sticky bottom-0 flex flex-col gap-(--space-2) bg-(--color-bg) px-(--space-4) pt-(--space-3) pb-[max(env(safe-area-inset-bottom),var(--space-4))]">
           {bottom}
         </div>
       )}
@@ -161,6 +162,34 @@ export function Chip({ children }: { children: ReactNode }) {
     <span className="rounded-(--radius-full) border-[1.2px] border-(--color-text) px-(--space-2) py-0.5 text-(length:--text-sm) font-bold">
       {children}
     </span>
+  );
+}
+
+/**
+ * 잠깐 떴다 사라지는 알림 (§6 Toast 모양): surface 면, radius-md, text-md, shadow-overlay.
+ * 자리: §6 은 "상단 바 바로 아래"지만, 라운드의 "이제 이야기를 나눠 보세요"는 요청에 따라 주요 버튼 바로 위에 띄운다 (#138).
+ * 부르는 쪽의 relative 상자 위쪽 바깥에 겹쳐 뜬다 (아래 글과 버튼을 밀지 않게).
+ * 언제 없앨지는 부르는 쪽이 정한다 (3초). 누르는 것을 막지 않는다
+ */
+export function Toast({
+  children,
+  side = "above",
+}: {
+  children: ReactNode;
+  /** 부르는 쪽 상자의 위(above) 또는 아래(below)에 겹쳐 뜬다. 대기실 방 코드 복사는 아래 (#145) */
+  side?: "above" | "below";
+}) {
+  const place = side === "above" ? "bottom-full mb-(--space-2)" : "top-full mt-(--space-2)";
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className={`screen-enter pointer-events-none absolute inset-x-0 z-30 flex justify-center ${place}`}
+    >
+      <p className="rounded-(--radius-md) bg-(--color-surface) px-(--space-4) py-(--space-3) text-center text-(length:--text-md) font-bold text-(--color-text) shadow-(--shadow-overlay)">
+        {children}
+      </p>
+    </div>
   );
 }
 

@@ -39,7 +39,7 @@ async function revealInput(db: SupabaseClient, gameId: string) {
       .single<Secret>(),
     db
       .from("assignments")
-      .select("player_id, character_id, secret_id, is_ghost, players(nickname, left_at)")
+      .select("player_id, character_id, secret_id, is_ghost, clue_ids, players(nickname, left_at)")
       .eq("game_id", gameId)
       .returns<
         {
@@ -47,6 +47,7 @@ async function revealInput(db: SupabaseClient, gameId: string) {
           character_id: string;
           secret_id: string;
           is_ghost: boolean;
+          clue_ids: Partial<Record<"r1" | "r2" | "r3", string[]>> | null;
           players: { nickname: string; left_at: string | null } | null;
         }[]
       >(),
@@ -77,6 +78,7 @@ async function revealInput(db: SupabaseClient, gameId: string) {
     })),
     revoted: game.data!.revote_candidates !== null,
     culpritLeft: game.data!.ended_reason === "culprit_left",
+    clueIds: (assigned.data ?? []).flatMap((a) => Object.values(a.clue_ids ?? {}).flat()),
   };
   const secrets = (assigned.data ?? []).map((a) => ({
     characterId: a.character_id,
