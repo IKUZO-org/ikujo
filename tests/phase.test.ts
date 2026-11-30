@@ -1,5 +1,5 @@
 // 단계 규칙 (spec §1.1, OQ-007)
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { canAdvance, decideTally, endsAtFor, type Phase } from "@/server/phase";
 
 const start = new Date("2026-01-01T00:00:00Z");
@@ -26,13 +26,14 @@ describe("canAdvance", () => {
     expect(decide("r3", 8 * 60_000)).toEqual({ ok: true, to: "vote" });
   });
 
-  it("intro, secret 은 모두 누르면 시간 전에도 넘어간다", () => {
+  it("intro, secret, 라운드 안내는 모두 누르면 시간 전에도 넘어간다 (#184)", () => {
     expect(decide("intro", 1000, 4, 4)).toEqual({ ok: true, to: "secret" });
-    expect(decide("secret", 1000, 4, 4)).toEqual({ ok: true, to: "r1" });
+    expect(decide("secret", 1000, 4, 4)).toEqual({ ok: true, to: "r1i" });
+    expect(decide("r2i", 1000, 3, 3)).toEqual({ ok: true, to: "r2" });
     expect(decide("secret", 1000, 3, 4)).toEqual({ ok: false, reason: "too_early" });
   });
 
-  it("r1 은 모두 준비해도 시간 전이면 거절한다 (OQ-007)", () => {
+  it("토론 r1 은 모두 준비해도 시간 전이면 거절한다 (OQ-007)", () => {
     expect(decide("r1", 1000, 4, 4)).toEqual({ ok: false, reason: "too_early" });
   });
 
@@ -72,5 +73,27 @@ describe("decideTally", () => {
 
   it("아무도 안 찍으면 지목 없이 reveal (OQ-008)", () => {
     expect(decideTally("vote", [])).toEqual({ to: "reveal", accused: null });
+  });
+});
+
+describe("endsAtFor 단계 시간 (#152)", () => {
+  const r1Ms = () => endsAtFor("r1", start)!.getTime() - start.getTime();
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("VERCEL_ENV=preview 이면 짧은 시간", () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(r1Ms()).toBe(90_000);
+  });
+
+  it("VERCEL_ENV=production 이면 PHASE_TIME=short 가 있어도 원래 시간", () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("PHASE_TIME", "short");
+    expect(r1Ms()).toBe(8 * 60_000);
+  });
+
+  it("PHASE_TIME=short 만 있으면 짧은 시간", () => {
+    vi.stubEnv("VERCEL_ENV", "");
+    vi.stubEnv("PHASE_TIME", "short");
+    expect(r1Ms()).toBe(90_000);
   });
 });

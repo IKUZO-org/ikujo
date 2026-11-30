@@ -81,7 +81,16 @@ export const scenarioSchema = z.object({
   redHerrings: z.array(z.object({ clue: id, suspect: id, truth: text })),
   pairs: z.array(z.object({ a: id, b: id, secret: text, tension: text })),
   rounds: z
-    .array(z.object({ round, place: text, time: text, minutes: z.number().int().min(1) }))
+    .array(
+      z.object({
+        round,
+        place: text,
+        time: text,
+        minutes: z.number().int().min(1),
+        // 라운드 전 안내의 사건 2줄 (#184). 시나리오에 아직 없으면 생략할 수 있다
+        summary: text.optional(),
+      }),
+    )
     .length(3),
   reveal: z.object({
     pastTruth: text,

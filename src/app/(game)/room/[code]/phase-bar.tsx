@@ -1,22 +1,23 @@
 // 상단 고정 바 (spec §2 공통 틀, PRD §13, DESIGN.md §6 TopBar): 높이 52px + 위 안전 영역, 3칸.
-// 왼쪽: 설정(S-13) 아이콘과 사건 제목, 가운데: 지금 단계, 오른쪽: 남은 시간.
-// 사건 제목 자리는 spec/PRD(상단 바)와 DESIGN.md(등장인물 보기 안)가 다르다. docs 를 따라 상단 바에 둔다 (CLAUDE.md §2).
+// 왼쪽: 설정(S-13) 아이콘과 내 인물 이름, 가운데: 지금 단계, 오른쪽: 남은 시간.
+// PRD §13 은 사건 제목이지만 내 인물 이름을 둔다 (#171)
 // 등장인물 보기 아이콘은 #73(설정) 범위 밖이라 두지 않았다
 import { Timer } from "@/components/game";
 import { SettingsButton } from "@/components/settings";
 import { phaseLabel } from "@/lib/phase-label";
 
 export function PhaseBar({
-  title,
+  characterName,
   phase,
   remainingMs,
   talking = false,
   dead = false,
 }: {
-  title: string;
+  /** 내 인물 이름. 인물이 정해지기 전에는 빈 문자열 */
+  characterName: string;
   phase: string | null;
   remainingMs: number | null;
-  /** 모두 준비 완료를 누르고 토스트가 사라졌는지. 라운드 문구가 "토론 중"으로 바뀐다 (#138) */
+  /** 안내에서 토론으로 바뀌고 토스트가 사라졌는지. 라운드 문구가 "토론 중"으로 바뀐다 (#138, #184) */
   talking?: boolean;
   /** r2 부터 희생자 폰(유령 모드). 라운드 문구가 "사망" (QA #136) */
   dead?: boolean;
@@ -27,7 +28,7 @@ export function PhaseBar({
         <span className="flex min-w-0 items-center">
           <SettingsButton />
           <span className="truncate text-(length:--text-sm) text-(--color-text-muted)">
-            {title}
+            {characterName}
           </span>
         </span>
         <h1 className="text-center text-(length:--text-md) font-bold">

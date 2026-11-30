@@ -1,47 +1,65 @@
 // 게임 화면 조각 (DESIGN.md §3, §4, §6): 화면 틀, 개인 화면 표시, 타이머, 탭, 카드, 가리기, 뱃지.
 // 색, 글자, 간격은 토큰 이름만 쓴다 (§5). 넓은 화면 분기 없음 (§2)
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "./Button";
 
 // 화면 틀 -----------------------------------------------------------------------
 
 /**
- * 게임 화면 틀 (§3): [나만 보기 띠] 상단 바 / 그래픽 영역(남는 높이) / 가운데 정렬 글 / 아래 고정 버튼.
- * 그래픽 영역은 어셋이 없으면 검정 그대로 둔다 (PRD §24). 글은 그래픽 위에 겹치지 않는다.
+ * 게임 화면 틀 (§3): [나만 보기 띠] 상단 바 / 그래픽(바탕 전체) 위에 가운데 정렬 글 / 아래 고정 버튼.
+ * 그래픽은 상단 바 아래부터 아래 버튼 조금 위까지 깔고, 글은 바탕색으로 가는 그라데이션 위에 얹는다 (#183, DESIGN.md 원칙 3과 다름).
+ * 그래픽이 없으면 그라데이션 없이 검정 그대로 둔다 (PRD §24).
  * isPrivate: 개인(비밀) 화면 표시. 5px 테두리 + 맨 위 "나만 보기" 띠 (§4). 범인에게도 같은 모양
+ * 틀은 화면 높이(100dvh)에 고정하고 가운데만 스크롤한다. 상단 바와 아래 버튼은 늘 화면 안에 있다 (#169)
+ * scrollKey: 바뀌면 가운데 스크롤을 맨 위로 돌린다 (라운드 탭 전환)
  */
 export function GameScreen({
   top,
   graphic,
+  cover,
   children,
   bottom,
   isPrivate = false,
+  scrollKey,
 }: {
   top?: ReactNode;
   graphic?: ReactNode;
+  /** 개인 내용 가림 버튼 (usePrivateReveal). 그래픽 대신 글 위 빈 칸에 둔다 */
+  cover?: ReactNode;
   children: ReactNode;
   bottom?: ReactNode;
   isPrivate?: boolean;
+  scrollKey?: string;
 }) {
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [scrollKey]);
   return (
-    <div className="relative flex min-h-dvh flex-col bg-(--color-bg) text-(--color-text)">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-(--color-bg) text-(--color-text)">
       {isPrivate && <PrivateBand />}
       {top}
-      {/* 상단 바는 그대로 두고 본문과 버튼만 살짝 나타난다 (QA #136) */}
-      <main className="screen-enter flex flex-1 flex-col px-(--space-4)">
-        <div
-          aria-hidden={graphic ? undefined : true}
-          className="flex min-h-24 flex-1 bg-(--color-bg)"
-        >
-          {graphic}
-        </div>
-        <div className="flex flex-col items-center gap-(--space-2) pt-(--space-4) pb-(--space-3) text-center">
-          {children}
-        </div>
-      </main>
+      {/* 그래픽은 상단 바 아래~아래 버튼 위 전체에 깔고 제자리에 둔다. 글은 그 위에서만 스크롤된다 (#183) */}
+      <div className="relative min-h-0 flex-1">
+        {graphic && (
+          <div className="absolute inset-x-0 top-0 bottom-(--space-3) flex">{graphic}</div>
+        )}
+        {/* 상단 바는 그대로 두고 본문과 버튼만 살짝 나타난다 (QA #136) */}
+        <main ref={mainRef} className="screen-enter absolute inset-0 flex flex-col overflow-y-auto">
+          {/* 가림 버튼은 글 위 빈 칸에 둔다: 글이 길어도 가려지지 않고, 빈 칸을 끌어도 글이 스크롤된다 */}
+          <div className="flex min-h-24 flex-1">{cover}</div>
+          <div
+            className={`flex shrink-0 flex-col items-center gap-(--space-2) px-(--space-4) pb-(--space-3) text-center ${
+              graphic ? "bg-(image:--graphic-fade) pt-(--graphic-fade-height)" : "pt-(--space-4)"
+            }`}
+          >
+            {children}
+          </div>
+        </main>
+      </div>
       {bottom && (
-        <div className="screen-enter sticky bottom-0 flex flex-col gap-(--space-2) bg-(--color-bg) px-(--space-4) pt-(--space-3) pb-[max(env(safe-area-inset-bottom),var(--space-4))]">
+        <div className="screen-enter flex shrink-0 flex-col gap-(--space-2) bg-(--color-bg) px-(--space-4) pt-(--space-3) pb-[max(env(safe-area-inset-bottom),var(--space-4))]">
           {bottom}
         </div>
       )}
@@ -141,7 +159,7 @@ export function Tabs<T extends string>({
 /** 지난 단서 목록 한 줄 (§6 Card) */
 export function Card({ children }: { children: ReactNode }) {
   return (
-    <li className="w-full rounded-(--radius-sm) bg-(--color-surface) p-(--space-3) text-center text-(length:--text-md)">
+    <li className="w-full rounded-(--radius-sm) bg-(--color-surface) p-(--space-3) text-center text-(length:--text-md) whitespace-pre-line">
       {children}
     </li>
   );
@@ -167,24 +185,16 @@ export function Chip({ children }: { children: ReactNode }) {
 
 /**
  * 잠깐 떴다 사라지는 알림 (§6 Toast 모양): surface 면, radius-md, text-md, shadow-overlay.
- * 자리: §6 은 "상단 바 바로 아래"지만, 라운드의 "이제 이야기를 나눠 보세요"는 요청에 따라 주요 버튼 바로 위에 띄운다 (#138).
- * 부르는 쪽의 relative 상자 위쪽 바깥에 겹쳐 뜬다 (아래 글과 버튼을 밀지 않게).
+ * 자리는 §6 대로 화면 맨 위 상단 바 바로 아래에 고정해 띄운다.
  * 언제 없앨지는 부르는 쪽이 정한다 (3초). 누르는 것을 막지 않는다
  */
-export function Toast({
-  children,
-  side = "above",
-}: {
-  children: ReactNode;
-  /** 부르는 쪽 상자의 위(above) 또는 아래(below)에 겹쳐 뜬다. 대기실 방 코드 복사는 아래 (#145) */
-  side?: "above" | "below";
-}) {
-  const place = side === "above" ? "bottom-full mb-(--space-2)" : "top-full mt-(--space-2)";
+export function Toast({ children }: { children: ReactNode }) {
+  // Screen 상단 바 높이(h-13) + 안전 영역 아래
   return (
     <div
       role="status"
       aria-live="polite"
-      className={`screen-enter pointer-events-none absolute inset-x-0 z-30 flex justify-center ${place}`}
+      className="screen-enter pointer-events-none fixed inset-x-0 top-[calc(env(safe-area-inset-top)+var(--spacing)*13+var(--space-2))] z-30 flex justify-center"
     >
       <p className="rounded-(--radius-md) bg-(--color-surface) px-(--space-4) py-(--space-3) text-center text-(length:--text-md) font-bold text-(--color-text) shadow-(--shadow-overlay)">
         {children}
@@ -225,7 +235,7 @@ export function Sheet({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="relative mt-auto flex w-full max-w-[430px] flex-col gap-(--space-3) rounded-t-(--radius-md) bg-(--color-surface) px-(--space-4) pt-(--space-2) pb-[max(env(safe-area-inset-bottom),var(--space-4))] text-center text-(--color-text) shadow-(--shadow-overlay)"
+        className="relative mt-auto flex max-h-dvh w-full max-w-[430px] flex-col overflow-y-auto gap-(--space-3) rounded-t-(--radius-md) bg-(--color-surface) px-(--space-4) pt-(--space-2) pb-[max(env(safe-area-inset-bottom),var(--space-4))] text-center text-(--color-text) shadow-(--shadow-overlay)"
       >
         <span
           aria-hidden

@@ -317,14 +317,14 @@ export function supabaseRoomStore(db: Db): RoomStore {
       return new Date(vote.data.at) < new Date(rejoinedAt) ? vote.data.target_player_id : null;
     },
 
-    async listAssignedPlayerIds(gameId) {
+    async listAssignedCharacters(gameId) {
       const { data, error } = await db
         .from("assignments")
-        .select("player_id")
+        .select("player_id, character_id")
         .eq("game_id", gameId)
-        .returns<{ player_id: string }[]>();
+        .returns<{ player_id: string; character_id: string }[]>();
       check(error);
-      return (data ?? []).map((r) => r.player_id);
+      return (data ?? []).map((r) => ({ playerId: r.player_id, characterId: r.character_id }));
     },
 
     async getAssignment(gameId, playerId) {

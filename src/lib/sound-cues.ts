@@ -12,7 +12,7 @@ export const SOUND_IDS = [
   "cl-01",
   "gh-01",
   "gh-02",
-  "gh-03",
+  "gh-03", // 쓰지 않음: 속삭임은 조용히 온다 (#164, round.tsx useClueAlert)
   "gh-04",
   "lb-01",
   "lb-02",
@@ -50,8 +50,12 @@ export type SoundId = (typeof SOUND_IDS)[number];
 export const PHASE_LAYER: Partial<Record<Phase, SoundId>> = {
   intro: "op-02",
   secret: "op-02",
+  // 라운드 전 안내(#184)도 그 라운드 장소 소리를 깐다
+  r1i: "r1-01",
   r1: "r1-01",
+  r2i: "r2-02",
   r2: "r2-02",
+  r3i: "bg-02",
   r3: "bg-02", // R3-02 잡음만 깔리니 R1, R2 와 달리 BGM 이 없게 들렸다 (QA, #128). 잡음 파일은 남겨 둔다
   vote: "vt-01",
   revote: "vt-01",
@@ -70,13 +74,13 @@ export type Cue = { id: SoundId; atMs: number };
 // 단계 전환('이전>다음') 때 낼 효과음과 전환 뒤 낼 시각(ms). 한꺼번에 내면 어수선해 차례로 낸다 (sound.md RD-01, RD-05, R2-01, R3-01. CH-02 는 RD-01 을 다시 씀).
 // 표에 없는 전환은 소리 없음
 export const TRANSITION_CUES: Partial<Record<`${Phase}>${Phase}`, Cue[]>> = {
-  "secret>r1": [{ id: "rd-01", atMs: 0 }],
-  "r1>r2": [
+  "secret>r1i": [{ id: "rd-01", atMs: 0 }],
+  "r1>r2i": [
     { id: "rd-05", atMs: 0 },
     { id: "rd-01", atMs: 800 }, // 0.8초
     { id: "r2-01", atMs: 2000 }, // 2초
   ],
-  "r2>r3": [
+  "r2>r3i": [
     { id: "rd-05", atMs: 0 },
     { id: "rd-01", atMs: 800 }, // 0.8초
     { id: "r3-01", atMs: 2000 }, // 2초
@@ -242,4 +246,9 @@ export function loopEndSeconds(channels: ArrayLike<number>[], sampleRate: number
   const length = Math.max(0, ...channels.map((c) => c.length));
   if (last < 0) return length / sampleRate;
   return Math.min(length / sampleRate, (last + 1) / sampleRate + LOOP_TAIL_S);
+}
+
+/** 새로 온 단서에 진동할지. 속삭임(id "w-")만 왔으면 떨지 않는다: 옆 사람이 누가 받았는지 알 수 있어서 (BR-001, #164) */
+export function buzzesFor(ids: string[]): boolean {
+  return ids.some((id) => !id.startsWith("w-"));
 }

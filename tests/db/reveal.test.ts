@@ -209,7 +209,11 @@ describe("범인 이탈 (D-025, 008)", () => {
 
     const r = await readReveal(db, voter, g.gameId);
     if (!("ok" in r)) throw new Error(r.error);
-    expect(r.body.ending).toEqual({ outcome: "aired_off", text: "방송 중단", culpritLeft: true });
+    expect(r.body.ending).toEqual({
+      outcome: "aired_off",
+      text: scenario.reveal.endings.aired_off,
+      culpritLeft: true,
+    });
     expect(r.body.votes).toEqual([]);
     expect(r.body.solvers).toEqual([]);
   });

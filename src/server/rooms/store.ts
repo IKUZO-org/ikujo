@@ -147,8 +147,11 @@ export interface RoomStore {
    * 기준은 game-vote.ts changeVoteAfterRejoin 과 같다: votes.at < players.rejoined_at
    */
   getChangeableVote(gameId: string, round: 1 | 2, playerId: string): Promise<string | null>;
-  /** 이 판에 배정된 player id. 그 판 참가자를 셀 때 쓴다 (다시 하기 전 판에 나간 사람은 없다, D-023) */
-  listAssignedPlayerIds(gameId: string): Promise<string[]>;
+  /**
+   * 이 판에 배정된 player id 와 인물 id 만. 그 판 참가자를 셀 때와 플레이어→인물 표에 쓴다 (D-023, #173).
+   * 비밀, 단서, 범인 여부는 읽지 않는다
+   */
+  listAssignedCharacters(gameId: string): Promise<{ playerId: string; characterId: string }[]>;
   /** 한 사람의 배정. 본인 확인은 부르는 쪽(getMine)이 한다 */
   getAssignment(gameId: string, playerId: string): Promise<AssignmentRow | null>;
 

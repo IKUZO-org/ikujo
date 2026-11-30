@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   BG_TAIL_MS,
+  buzzesFor,
   crossedAlert,
   hasNewcomer,
   loopEndSeconds,
@@ -64,5 +65,13 @@ describe("crossedAlert (RD-06 남은 1분, 10초, #128)", () => {
   });
   it("한 번에 두 경계를 건너뛰면 짧은 쪽 하나만", () => {
     expect(crossedAlert(70_000, 5_000)).toBe(10_000);
+  });
+});
+
+describe("buzzesFor (#164)", () => {
+  it("속삭임만 오면 떨지 않고, 단서가 섞이면 떤다", () => {
+    expect(buzzesFor(["w-1"])).toBe(false);
+    expect(buzzesFor(["c1", "w-1"])).toBe(true);
+    expect(buzzesFor(["c1"])).toBe(true);
   });
 });

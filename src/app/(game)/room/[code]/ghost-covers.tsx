@@ -6,11 +6,14 @@
 // - 나머지 폰: 긴급 속보 "○○, 거실에서 갑자기 쓰러져 의식 없음" (D-029) (FR-050, AC-050)
 // - 출몰: 유령이 아닌 모든 폰에 "생방송 연결" + 유령의 말 (FR-053)
 // 한 번 본 연출은 이 폰의 sessionStorage 에 기억해 새로 고쳐도 다시 띄우지 않는다 (편의용)
-// 그래픽 영역: 녹화 끊김은 V-04(희생자 폰만, 2초), 출몰은 V-05(모든 폰이 소리). 속보는 영상이 아니라 앱 UI 다 (video PLAN.md §1, #101)
+// 그래픽 영역: 녹화 끊김은 V-04(희생자 폰만, 2초), 출몰은 V-05(모든 폰이 소리). 속보는 영상이 아니라 앱 UI 다 (video PLAN.md §1, #101).
+// 속보 그래픽은 정지 그림 news-r2 (빈 거실 + 녹화 테두리, REC 점. 누가 쓰러졌는지는 그리지 않고 글로만, #158)
 // 소리: 녹화 끊김 GH-01(희생자 폰만), 출몰 GH-04(모든 폰 같이, sound.md 규칙 3). 누가 낼지는 SOUND_TARGET 표
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Chip, Cover } from "@/components/game";
+import { GameImage } from "@/components/GameImage";
 import { GameVideo } from "@/components/GameVideo";
+import { splitCharacterName } from "@/lib/scenario/character-name";
 import { readItem, writeItem } from "@/lib/session-item";
 import { playSound } from "@/lib/sound";
 import type { GameState } from "@/server/rooms/core";
@@ -79,7 +82,7 @@ export function useGhostCover(
         onClose={haunt.close}
       >
         <p className="text-(length:--text-md) text-(--color-text-muted)">
-          유령이 된 {ghost.name}의 목소리
+          유령이 된 {splitCharacterName(ghost.name).name}의 목소리
         </p>
       </Cover>
     );
@@ -92,7 +95,8 @@ export function useGhostCover(
             긴급 속보
           </span>
         }
-        title={`${ghost.name}, 거실에서 갑자기 쓰러져 의식 없음`}
+        graphic={<GameImage src="/images/news-r2.webp" />}
+        title={`${splitCharacterName(ghost.name).name}, 거실에서 갑자기 쓰러져 의식 없음`}
         action="닫기"
         onClose={news.close}
       >

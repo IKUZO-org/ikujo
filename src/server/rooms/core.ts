@@ -2,9 +2,11 @@
 // Server Action(src/server/actions/)이 세션과 실제 DB를 넣어 부른다. 테스트는 가짜 저장소를 넣는다.
 // 입력은 여기서 zod 로 다시 검사하고, 누가 부르는지는 세션의 userId 로만 판단한다 (SECURITY.md §3).
 import type { RoomSignal } from "@/lib/realtime";
+import { splitCharacterName } from "@/lib/scenario/character-name";
 import { nicknameSchema, roomCodeSchema, roomIdSchema } from "@/lib/schemas";
 import type { Scenario } from "@/lib/scenario/schema";
 import { chooseAssignment, type AssignModel } from "../assign-ai";
+import { endsAtFor } from "../phase";
 import {
   UniqueViolation,
   type GameRow,
@@ -15,8 +17,6 @@ import {
 
 export const MIN_PLAYERS = 4;
 export const MAX_PLAYERS = 6;
-// intro 길이 3분 `제안` (spec §1.1). 단계 표는 단계 6 phase.ts 로 옮긴다
-const INTRO_MS = 3 * 60 * 1000;
 
 // 안내 문구. 입장 오류는 spec S-02 표 그대로 (AC-011)
 export const MSG = {
@@ -170,7 +170,7 @@ export async function leaveRoom(deps: Deps, input: { roomId: string }): Promise<
 }
 
 const BEFORE_DEDUCTION = new Set(["intro", "secret"]);
-const DEDUCTION = new Set(["r1", "r2", "r3", "vote", "revote"]);
+const DEDUCTION = new Set(["r1i", "r1", "r2i", "r2", "r3i", "r3", "vote", "revote"]);
 
 /**
  * 게임 중 나간 사람이 이번 판 범인이면 판을 끝낸다 (D-025, spec §1.1, §6). 나간 순간의 단계를 돌려준다.
@@ -264,8 +264,8 @@ async function beginGame(
     timeoutMs: deps.assignTimeoutMs,
     previousCulprit,
   });
-  // 타이머는 배정이 끝난 뒤부터 (AI 가 오래 걸려도 intro 3분을 다 쓴다)
-  const endsAt = new Date(deps.now().getTime() + INTRO_MS).toISOString();
+  // 타이머는 배정이 끝난 뒤부터 (AI 가 오래 걸려도 intro 시간을 다 쓴다)
+  const endsAt = endsAtFor("intro", deps.now())!.toISOString();
   const game = await store.createGame({
     roomId,
     playerCount: players.length,
@@ -374,6 +374,8 @@ export type GameState = {
   inGame: boolean;
   /** 라운드(r1~r3)일 때만: 라운드 번호, 장소, 시점 (data §4 rounds) */
   round: { n: 1 | 2 | 3; place: string; time: string } | null;
+  /** 라운드 전 안내(r1i~r3i)일 때만 (#184). summary 가 시나리오에 없으면 장소와 시점으로 만든 임시 글 */
+  roundIntro: { n: 1 | 2 | 3; place: string; time: string; summary: string } | null;
   /** 이 단계에서 다음/확인/준비를 누른 인원 수와 남아 있는 인원 수, 내가 눌렀는지 */
   ready: { count: number; total: number; mine: boolean };
   /** 지금까지 공용으로 열린 단서 (FR-041). 열린 순서 */
@@ -383,6 +385,11 @@ export type GameState = {
    * 투표(단계 9)에서 고르는 사람과 대상에서 뺄 때 playerId 를 쓴다 (AC-053). r2 전에는 null
    */
   ghost: { playerId: string; name: string } | null;
+  /**
+   * 이 판의 플레이어→인물 표 (#173, D-028). 투표, 속삭임 칸에 닉네임 대신 쓴다.
+   * 인물 id, 이름, 역할만. 비밀, 단서, 범인 여부는 넣지 않는다 (BR-001)
+   */
+  characters: { playerId: string; id: string; name: string; role: string }[];
   /** 출몰 (FR-053). 판에 1번, 모든 참가자에게 보이는 유령의 말. 아직 안 썼으면 null */
   haunt: { id: string; body: string } | null;
   /** vote, revote 일 때만 (spec S-11). 공용에는 완료 인원만, 누가 누구를 찍었는지는 없다 (AC-060) */
@@ -405,8 +412,13 @@ export type VoteState = {
   candidates: string[];
 };
 
+/** 토론 단계(r1~r3)의 라운드 번호. 안내(r1i~r3i)는 null 이라 속삭임, 출몰도 안 된다 (#184) */
 export function roundNumber(phase: string): 1 | 2 | 3 | null {
   return phase === "r1" ? 1 : phase === "r2" ? 2 : phase === "r3" ? 3 : null;
+}
+
+function introRoundNumber(phase: string): 1 | 2 | 3 | null {
+  return phase === "r1i" ? 1 : phase === "r2i" ? 2 : phase === "r3i" ? 3 : null;
 }
 
 /**
@@ -459,13 +471,15 @@ async function gameState(
   myPlayerId: string,
   players: PlayerRow[],
 ): Promise<GameState> {
-  const [revealed, readyIds, ghost, actions, assigned] = await Promise.all([
+  const [revealed, readyIds, ghost, actions, assignedChars] = await Promise.all([
     deps.store.listRevealedClues(game.id),
     deps.store.listReadyPlayerIds(game.id, game.phase),
     deps.store.getGhost(game.id),
     deps.store.listGhostActions(game.id),
-    deps.store.listAssignedPlayerIds(game.id),
+    deps.store.listAssignedCharacters(game.id),
   ]);
+  const assigned = assignedChars.map((a) => a.playerId);
+  const charById = new Map(deps.scenario.characters.map((c) => [c.id, c]));
   // 이 판의 참가자 = 이 판에 배정이 있는 사람. 다시 하기 전에 나간 사람이 돌아와도 이 판에는 없다 (D-023)
   const inGame = players.filter((p) => assigned.includes(p.id));
   const readyMembers = new Set(
@@ -473,21 +487,30 @@ async function gameState(
   );
   // 속삭임은 공용에 넣지 않는다. 출몰만 (data §3 ghost_actions)
   const haunt = actions.find((a) => a.kind === "haunt");
-  const ghostName = ghost
-    ? deps.scenario.characters.find((c) => c.id === ghost.characterId)?.name
-    : undefined;
+  const ghostName = ghost ? charById.get(ghost.characterId)?.name : undefined;
   const vote =
     game.phase === "vote" || game.phase === "revote"
       ? await voteState(deps, game.id, game.phase, myPlayerId, inGame, ghost?.playerId ?? null)
       : null;
   const n = roundNumber(game.phase);
   const r = n ? deps.scenario.rounds.find((x) => x.round === n) : undefined;
+  const introN = introRoundNumber(game.phase);
+  const ir = introN ? deps.scenario.rounds.find((x) => x.round === introN) : undefined;
   const clueText = new Map(deps.scenario.clues.map((c) => [c.id, c]));
   return {
     id: game.id,
     phase: game.phase,
     phaseEndsAt: game.phaseEndsAt,
     round: n && r ? { n, place: r.place, time: r.time } : null,
+    roundIntro:
+      introN && ir
+        ? {
+            n: introN,
+            place: ir.place,
+            time: ir.time,
+            summary: ir.summary ?? `${ir.time}, ${ir.place}.`,
+          }
+        : null,
     inGame: assigned.includes(myPlayerId),
     // 인원은 game-phase.ts readyCounts 와 같은 기준: 이 판의 나가지 않은 산 사람만 (#53)
     ready: {
@@ -501,6 +524,10 @@ async function gameState(
       return c && c.visibility === "public" ? [{ id: c.id, round, text: c.text }] : [];
     }),
     ghost: ghost && ghostName ? { playerId: ghost.playerId, name: ghostName } : null,
+    characters: assignedChars.flatMap(({ playerId, characterId }) => {
+      const c = charById.get(characterId);
+      return c ? [{ playerId, id: c.id, ...splitCharacterName(c.name) }] : [];
+    }),
     haunt: haunt ? { id: haunt.id, body: haunt.body } : null,
     vote,
   };

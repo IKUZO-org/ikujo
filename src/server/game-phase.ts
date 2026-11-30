@@ -240,8 +240,8 @@ export async function advancePhase(
         .upsert(clues, { onConflict: "game_id,clue_id", ignoreDuplicates: true });
     }
   }
-  if (to === "r2") {
-    // 희생자가 유령이 된다 (spec §4)
+  if (to === "r2i") {
+    // 희생자가 유령이 된다 (spec §4). 라운드 2 안내부터 유령이라 준비 인원에서 빠진다 (#184)
     const { data: secret } = await db
       .from("game_secrets")
       .select("victim_player_id")
@@ -348,7 +348,7 @@ export async function markReady(
   if (error) return { error: "준비를 저장하지 못했어요. 잠시 뒤 다시 시도해 주세요." };
 
   const { ready, total } = await readyCounts(db, game, phase);
-  // 모두 눌렀으면 그 자리에서 넘긴다. 넘길지는 canAdvance 가 정한다 (r1~r3 은 시간 전엔 안 넘어감, OQ-007).
+  // 모두 눌렀으면 그 자리에서 넘긴다. 넘길지는 canAdvance 가 정한다 (토론 r1~r3 은 시간 전엔 안 넘어감, OQ-007).
   // 넘겼으면 phase 신호로 충분해서 count 신호는 넘기지 못했을 때만 보낸다 (#135)
   let advanced = false;
   if (total > 0 && ready >= total) {

@@ -10,8 +10,12 @@ const ROUNDS = ["r1", "r2", "r3"] as const;
 const OPENED: Record<string, number> = {
   intro: 0,
   secret: 0,
+  // 라운드 전 안내 중에는 그 라운드 단서를 닫아 둔다 (#184)
+  r1i: 0,
   r1: 1,
+  r2i: 1,
   r2: 2,
+  r3i: 2,
   r3: 3,
   vote: 3,
   revote: 3,
