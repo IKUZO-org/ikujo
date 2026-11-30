@@ -39,6 +39,7 @@
 - `npm run typecheck` → 통과
 - `npm run lint` → 통과
 - `npm test` → 29개 파일, 235개 테스트 통과
+- 최신 develop(#226, #229, #231) 합친 뒤 다시: typecheck 통과, lint 통과, test 30개 파일 239개 통과
 - Playwright(390×844, 로컬 Supabase, `PHASE_TIME=short`): 인물 카드 단계에서 이름 버튼 0개 → 라운드 1 안내에서 말풍선 보임 → 이름 버튼 높이 44px → 누르면 말풍선 닫히고 "내 인물 카드"가 바로 보임(나만 보기 띠 0, 눌러서 보기 0, 비밀 보임) → 그림 영역 처음 카드 422×640 (y=86), 다시 보기 422×640 (y=86) 같음 → 닫기로 닫힘 → 새로 고친 뒤 말풍선 없음, 이름 버튼은 그대로
 - 처음 인물 카드 화면은 나만 보기 띠, 테두리가 그대로 (캡처)
 - 유령, 투표, 해설 화면에서 열기와 실제 폰 확인은 안 돌림
@@ -53,12 +54,12 @@
 | 항목 | 값 |
 | --- | --- |
 | 비용 | 모름 (비용 기록 없음) (세션 1개) |
-| 토큰 | 입력 82 · 출력 36.8k · 캐시 쓰기 50.3k · 캐시 읽기 11.9M |
-| 메시지 | 37 (메인 37, 서브에이전트 0) |
-| 모델 | claude-opus-5-5 37 |
+| 토큰 | 입력 102 · 출력 41.4k · 캐시 쓰기 60.2k · 캐시 읽기 14.7M |
+| 메시지 | 45 (메인 45, 서브에이전트 0) |
+| 모델 | claude-opus-5-5 45 |
 | 사용률 | 5시간 0% → 6% · 주간 0% → 1% |
-| 많이 쓴 도구 | Bash 26, Edit 24, Read 6, Write 1 |
+| 많이 쓴 도구 | Bash 32, Edit 24, Read 6, Write 1, TaskStop 1 |
 | skill | 없음 |
 | 에이전트 | 없음 |
 
-<!-- usage {"branch":"roohyeon/feat-230-my-card-again","issue":230,"sessions":1,"messages":37,"first":"2026-11-30","last":"2026-11-30","tokens":{"input":82,"output":36763,"cacheWrite":50325,"cacheRead":11869040},"costUSD":null,"where":{"main":{"messages":37,"output":36763},"subagent":{"messages":0,"output":0}},"models":{"claude-opus-5-5":{"messages":37,"output":36763}},"tools":{"Edit":24,"Bash":26,"Write":1,"Read":6},"skills":{},"agents":{},"rate":{"five_hour":{"from":0,"to":6},"seven_day":{"from":0,"to":1}}} -->
+<!-- usage {"branch":"roohyeon/feat-230-my-card-again","issue":230,"sessions":1,"messages":45,"first":"2026-11-30","last":"2026-11-30","tokens":{"input":102,"output":41397,"cacheWrite":60174,"cacheRead":14695545},"costUSD":null,"where":{"main":{"messages":45,"output":41397},"subagent":{"messages":0,"output":0}},"models":{"claude-opus-5-5":{"messages":45,"output":41397}},"tools":{"Edit":24,"Bash":32,"Write":1,"Read":6,"TaskStop":1},"skills":{},"agents":{},"rate":{"five_hour":{"from":0,"to":6},"seven_day":{"from":0,"to":1}}} -->
