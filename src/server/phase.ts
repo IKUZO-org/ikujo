@@ -27,6 +27,24 @@ export const PHASE_MS: Partial<Record<Phase, number>> = {
   revote: 1 * MINUTE, // `제안`
 };
 
+// 프리뷰 배포와 로컬 확인에서 한 판을 몇 분 안에 끝까지 보려는 개발용 짧은 시간 (#152, 문서에 없음, PO 확인).
+// 라운드는 1분 넘게 두어 남은 1분, 10초 알림을 확인할 수 있게 한다
+const SHORT_PHASE_MS: Partial<Record<Phase, number>> = {
+  intro: 1 * MINUTE,
+  secret: 40_000,
+  r1: 90_000,
+  r2: 90_000,
+  r3: 90_000,
+  vote: 45_000,
+  revote: 30_000,
+};
+
+// 서버에서만 읽는다. 프로덕션 배포는 PHASE_TIME 이 있어도 원래 시간이다
+function shortPhasesOn(env = process.env): boolean {
+  if (env.VERCEL_ENV === "production") return false;
+  return env.VERCEL_ENV === "preview" || env.PHASE_TIME === "short";
+}
+
 // advance 로 넘길 수 있는 다음 단계.
 // vote, revote 의 reveal 은 기본값이다. 실제로 갈 곳(revote 또는 reveal)은 decideTally 가 정한다
 const NEXT: Partial<Record<Phase, Phase>> = {
@@ -68,7 +86,7 @@ export function roundOf(phase: Phase): 1 | 2 | 3 | null {
 }
 
 export function endsAtFor(phase: Phase, now: Date): Date | null {
-  const ms = PHASE_MS[phase];
+  const ms = (shortPhasesOn() ? SHORT_PHASE_MS : PHASE_MS)[phase];
   return ms === undefined ? null : new Date(now.getTime() + ms);
 }
 

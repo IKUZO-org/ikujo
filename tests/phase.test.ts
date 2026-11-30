@@ -1,5 +1,5 @@
 // 단계 규칙 (spec §1.1, OQ-007)
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { canAdvance, decideTally, endsAtFor, type Phase } from "@/server/phase";
 
 const start = new Date("2026-01-01T00:00:00Z");
@@ -72,5 +72,27 @@ describe("decideTally", () => {
 
   it("아무도 안 찍으면 지목 없이 reveal (OQ-008)", () => {
     expect(decideTally("vote", [])).toEqual({ to: "reveal", accused: null });
+  });
+});
+
+describe("endsAtFor 단계 시간 (#152)", () => {
+  const r1Ms = () => endsAtFor("r1", start)!.getTime() - start.getTime();
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("VERCEL_ENV=preview 이면 짧은 시간", () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    expect(r1Ms()).toBe(90_000);
+  });
+
+  it("VERCEL_ENV=production 이면 PHASE_TIME=short 가 있어도 원래 시간", () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    vi.stubEnv("PHASE_TIME", "short");
+    expect(r1Ms()).toBe(8 * 60_000);
+  });
+
+  it("둘 다 없으면 원래 시간", () => {
+    vi.stubEnv("VERCEL_ENV", undefined);
+    vi.stubEnv("PHASE_TIME", undefined);
+    expect(r1Ms()).toBe(8 * 60_000);
   });
 });
