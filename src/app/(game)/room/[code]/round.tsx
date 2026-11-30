@@ -7,7 +7,7 @@
 // 준비 완료는 현황에만 반영하고, 다음 라운드는 타이머로만 넘어간다 (OQ-007 임시 결정, spec §9).
 // 이벤트 알림(FR-044, S-14 덮는 화면)은 단계 8, 9 에서 붙인다.
 // 공용 탭 그래픽 영역: R2 편집본 V-02, R3 원본 V-03 (FR-081, PRD §28.9, #101). 소리는 방장 폰만.
-// 소리 (sound.md 라운드 공통, #110): 속삭임 GH-03 은 받은 폰만, 새 공용 단서 RD-03 은 방장 폰만.
+// 소리 (sound.md 라운드 공통, #110): 새 공용 단서 RD-03 은 방장 폰만. 속삭임 GH-03 은 내지 않는다 (#164, useClueAlert).
 // 새 개인 단서 RD-02 는 내지 않는다 (보류, PO 확인): 범인을 가리키는 단서는 범인에게 가지 않아(assign.ts)
 // 범인 폰이 라운드 시작 때 조용할 때가 많고, 소리는 옆 사람도 들어 범인이 드러날 수 있다 (BR-001, sound.md 규칙 4)
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
@@ -74,7 +74,7 @@ export function Round({
     ...myClues,
     ...whispers.map((w) => ({ id: `w-${w.id}`, round: w.round, text: w.body })),
   ];
-  const clues = useClueAlert(game.id, alertItems, tab === "mine", isHost);
+  const clues = useClueAlert(game.id, alertItems, tab === "mine");
   const n = game.round.n;
 
   function changeTab(next: Tab) {
@@ -252,7 +252,7 @@ function ClueList({ now, before, empty }: { now: Clue[]; before: Clue[]; empty: 
  * 새 단서가 처음 보이면 한 번 진동한다 (NFR-006).
  * 본 단서 id 는 이 폰의 sessionStorage 에 둔다: 새로 고침해도 다시 울리지 않게 (편의용이라 실패해도 된다)
  */
-function useClueAlert(gameId: string, clues: Clue[] | null, viewing: boolean, isHost: boolean) {
+function useClueAlert(gameId: string, clues: Clue[] | null, viewing: boolean) {
   const key = `last-one:seen-clues:${gameId}`;
   const [seen, setSeen] = useState<Set<string>>(() => readSeen(key));
   const buzzed = useRef(new Set<string>());
@@ -265,10 +265,10 @@ function useClueAlert(gameId: string, clues: Clue[] | null, viewing: boolean, is
     const ids = freshKey.split(",").filter((id) => !buzzed.current.has(id));
     if (ids.length === 0) return;
     for (const id of ids) buzzed.current.add(id);
-    vibrate(200);
-    // 속삭임(id 가 "w-" 로 시작)이면 내 폰에서만 GH-03. 단서 RD-02 는 보류 (위 머리 주석)
-    if (ids.some((id) => id.startsWith("w-"))) playSound("gh-03", { isHost });
-  }, [freshKey, viewing, isHost]);
+    // 속삭임(id 가 "w-" 로 시작)은 소리도 진동도 없이 온다: 같은 자리 사람들이 누가 받았는지 알 수 있어서 (BR-001, #164).
+    // sound.md GH-03(속삭임 + 진동)과 다르게 GH-03 은 틀지 않는다. 새 단서와 같이 오면 단서 진동만 울려 속삭임은 드러나지 않는다
+    if (ids.some((id) => !id.startsWith("w-"))) vibrate(200);
+  }, [freshKey, viewing]);
 
   function markSeen() {
     if (fresh.length === 0) return;
