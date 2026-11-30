@@ -146,6 +146,7 @@ export function Round({
   return (
     <GameScreen
       isPrivate={tab === "mine"}
+      scrollKey={tab}
       top={top}
       graphic={graphic}
       bottom={

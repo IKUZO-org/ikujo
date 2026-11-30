@@ -1,7 +1,7 @@
 // 게임 화면 조각 (DESIGN.md §3, §4, §6): 화면 틀, 개인 화면 표시, 타이머, 탭, 카드, 가리기, 뱃지.
 // 색, 글자, 간격은 토큰 이름만 쓴다 (§5). 넓은 화면 분기 없음 (§2)
 "use client";
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "./Button";
 
 // 화면 틀 -----------------------------------------------------------------------
@@ -10,6 +10,8 @@ import { Button } from "./Button";
  * 게임 화면 틀 (§3): [나만 보기 띠] 상단 바 / 그래픽 영역(남는 높이) / 가운데 정렬 글 / 아래 고정 버튼.
  * 그래픽 영역은 어셋이 없으면 검정 그대로 둔다 (PRD §24). 글은 그래픽 위에 겹치지 않는다.
  * isPrivate: 개인(비밀) 화면 표시. 5px 테두리 + 맨 위 "나만 보기" 띠 (§4). 범인에게도 같은 모양
+ * 틀은 화면 높이(100dvh)에 고정하고 가운데만 스크롤한다. 상단 바와 아래 버튼은 늘 화면 안에 있다 (#169)
+ * scrollKey: 바뀌면 가운데 스크롤을 맨 위로 돌린다 (라운드 탭 전환)
  */
 export function GameScreen({
   top,
@@ -17,31 +19,40 @@ export function GameScreen({
   children,
   bottom,
   isPrivate = false,
+  scrollKey,
 }: {
   top?: ReactNode;
   graphic?: ReactNode;
   children: ReactNode;
   bottom?: ReactNode;
   isPrivate?: boolean;
+  scrollKey?: string;
 }) {
+  const mainRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    mainRef.current?.scrollTo({ top: 0 });
+  }, [scrollKey]);
   return (
-    <div className="relative flex min-h-dvh flex-col bg-(--color-bg) text-(--color-text)">
+    <div className="relative flex h-dvh flex-col overflow-hidden bg-(--color-bg) text-(--color-text)">
       {isPrivate && <PrivateBand />}
       {top}
       {/* 상단 바는 그대로 두고 본문과 버튼만 살짝 나타난다 (QA #136) */}
-      <main className="screen-enter flex flex-1 flex-col px-(--space-4)">
+      <main
+        ref={mainRef}
+        className="screen-enter flex min-h-0 flex-1 flex-col overflow-y-auto px-(--space-4)"
+      >
         <div
           aria-hidden={graphic ? undefined : true}
           className="flex min-h-24 flex-1 bg-(--color-bg)"
         >
           {graphic}
         </div>
-        <div className="flex flex-col items-center gap-(--space-2) pt-(--space-4) pb-(--space-3) text-center">
+        <div className="flex shrink-0 flex-col items-center gap-(--space-2) pt-(--space-4) pb-(--space-3) text-center">
           {children}
         </div>
       </main>
       {bottom && (
-        <div className="screen-enter sticky bottom-0 flex flex-col gap-(--space-2) bg-(--color-bg) px-(--space-4) pt-(--space-3) pb-[max(env(safe-area-inset-bottom),var(--space-4))]">
+        <div className="screen-enter flex shrink-0 flex-col gap-(--space-2) bg-(--color-bg) px-(--space-4) pt-(--space-3) pb-[max(env(safe-area-inset-bottom),var(--space-4))]">
           {bottom}
         </div>
       )}
