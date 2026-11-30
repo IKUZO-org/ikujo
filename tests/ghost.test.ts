@@ -104,7 +104,11 @@ describe("유령이 되기 (FR-050, AC-050)", () => {
       const culpritName = scenario.characters.find((c) => c.id === culprit)!.name;
       const state = await getRoomState(phone("u1"), { code: g.code });
       const ghost = await getMine(phone(g.ghostUser), { gameId: g.gameId });
-      const text = JSON.stringify(state) + JSON.stringify(ghost);
+      // 플레이어→인물 표(#173)에는 모두의 인물이 있으니 빼고 본다. 그 표의 칸은 mine.test.ts 가 본다
+      if (!("ok" in state)) throw new Error(state.error);
+      const text =
+        JSON.stringify({ ...state.state, game: { ...state.state.game, characters: [] } }) +
+        JSON.stringify(ghost);
       expect(text).not.toContain(`"${culprit}"`);
       expect(text).not.toContain(culpritName);
     }

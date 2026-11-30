@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import liveDeath from "../scenarios/live-death.json";
 import { charactersFor, checkScenario } from "@/lib/scenario/check";
+import { splitCharacterName } from "@/lib/scenario/character-name";
 import { scenarioSchema, type Scenario } from "@/lib/scenario/schema";
 
 const clone = (): Scenario => structuredClone(scenarioSchema.parse(liveDeath));
@@ -18,6 +19,15 @@ describe("scenarios/live-death.json", () => {
     expect(charactersFor(s, 5).map((c) => c.id)).toContain("influencer");
     expect(charactersFor(s, 5).map((c) => c.id)).not.toContain("medic");
     expect(charactersFor(s, 6)).toHaveLength(6);
+  });
+
+  it("인물 표기를 마지막 공백에서 이름과 역할로 나눈다 (D-028)", () => {
+    expect(splitCharacterName("출연자 · 유치원 교사 윤하늘")).toEqual({
+      name: "윤하늘",
+      role: "출연자 · 유치원 교사",
+    });
+    expect(splitCharacterName("막내 작가 이소라")).toEqual({ name: "이소라", role: "막내 작가" });
+    expect(splitCharacterName("제나")).toEqual({ name: "제나", role: "" });
   });
 
   it("D-030: 특징 해당자를 늘려 4명 판에서도 모든 범인을 고를 수 있다 (OQ-013 닫음)", () => {

@@ -1,3 +1,4 @@
+import { splitCharacterName } from "./character-name";
 import { scenarioSchema, type Character, type Scenario } from "./schema";
 
 export const PLAYER_COUNTS = [4, 5, 6] as const;
@@ -120,6 +121,12 @@ export function checkScenario(input: unknown): ScenarioCheck {
   const explained = new Set(s.redHerrings.map((r) => r.clue));
   for (const c of s.clues) {
     if (c.redHerring && !explained.has(c.id)) errors.push(`레드 헤링 해설 없음: ${c.id}`);
+  }
+
+  // 화면은 이름과 역할을 나눠 쓴다 (D-028)
+  for (const c of s.characters) {
+    const { name, role } = splitCharacterName(c.name);
+    if (!name || !role) errors.push(`이름과 역할로 안 나뉨: ${c.id}`);
   }
 
   // 비밀은 인물마다 기본 1개 (D-016)
