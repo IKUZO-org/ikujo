@@ -4,10 +4,12 @@
 // 범인 안내도 같은 테두리, 띠, 글자색 (DESIGN.md §4: 색으로 알아채지 않게).
 // "확인했어요" → ready(secret). 모두 누르거나 2분 → r1 (서버가 넘긴다)
 // 카드를 열면 CH-01 (내 폰만). 범인도 같은 소리, 같은 길이, 같은 때 (sound.md 규칙 4, BR-001)
+import Image from "next/image";
 import { useEffect, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { Chip, GameScreen, usePrivateReveal } from "@/components/game";
 import { ErrorLine } from "@/components/Screen";
+import { characterImage } from "@/lib/character-image";
 import { playSound } from "@/lib/sound";
 import { ready } from "@/server/actions/phase";
 import type { MineState } from "@/server/reads";
@@ -50,7 +52,7 @@ export function CharacterCard({
     <GameScreen
       isPrivate
       top={top}
-      graphic={shown ? undefined : cover}
+      graphic={shown ? <CharacterArt id={mine.character.id} /> : cover}
       bottom={
         <>
           <ErrorLine message={error} />
@@ -88,6 +90,29 @@ export function CharacterCard({
         </h2>
       )}
     </GameScreen>
+  );
+}
+
+/**
+ * 내 인물 그림 (#156). 그래픽 영역을 채우고 위아래만 잘린다 (ART.md §11). 못 불러오면 비워 둔다 (PRD §24).
+ * 아래 글(소개, 비밀, 알리바이)이 길어 영역이 낮아지므로, 가운데가 아니라 얼굴 높이(위에서 20%)를 기준으로 자른다
+ */
+function CharacterArt({ id }: { id: string }) {
+  const [failed, setFailed] = useState(false);
+  const src = characterImage(id);
+  if (!src || failed) return null;
+  return (
+    <div className="relative -mx-(--space-4) flex-1 overflow-hidden">
+      <Image
+        src={src}
+        alt=""
+        fill
+        sizes="430px"
+        loading="eager"
+        onError={() => setFailed(true)}
+        className="object-cover object-[50%_20%]"
+      />
+    </div>
   );
 }
 
