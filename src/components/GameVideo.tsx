@@ -28,6 +28,14 @@ type Status = "playing" | "ended" | "seen" | "skipped" | "failed";
 // 마지막 장면으로 옮길 때 끝에서 조금 앞 (끝 시각 그대로면 장면을 안 그리는 브라우저가 있다)
 const LAST_FRAME_GAP_S = 0.05;
 
+// 트는 중인데 재생 시각이 이만큼 늘지 않으면 멈춘 것으로 본다 (#198, 제안).
+// 짧은 버퍼링은 넘기고, 사람이 "멈췄다"고 느끼기 전에 버튼을 보여 줄 만한 길이
+const STALL_MS = 3000;
+// 아직 한 번도 흐르지 않았을 때는 더 기다린다 (#198, 제안): 첫 로딩이 조금 늦은 것을 멈춤으로 보지 않게.
+// 처음부터 아예 안 흐르면(아주 느린 망) 이 시간 뒤에는 멈춤으로 본다. 자동 재생이 막히면 못 틂(fail)으로 따로 간다
+const START_STALL_MS = 8000;
+const STALL_CHECK_MS = 500;
+
 const soundSnapshot = () => isOn("sound");
 const serverSoundSnapshot = () => false;
 
@@ -45,7 +53,7 @@ export function GameVideo({
   isHost = false,
   onEnded,
   onTime,
-  seekTo = null,
+  onStall,
   fit = "contain",
   position,
   fallback = null,
@@ -59,10 +67,10 @@ export function GameVideo({
   /** 재생 중 시각(초)이 바뀔 때마다 (timeupdate). 영상 안 장면에 맞춰 소리를 낼 때 쓴다 */
   onTime?: (seconds: number) => void;
   /**
-   * 트는 중이면 이 시각(초)으로 건너뛴다. 값이 바뀔 때마다 한 번, 앞으로만 (#141 오프닝 "다음").
-   * 이미 그 시각을 지났거나 트는 중이 아니면(이미 봄, 못 틂) 아무것도 하지 않는다
+   * 트는 중에 재생 시각이 STALL_MS(처음 흐르기 전에는 START_STALL_MS) 동안 늘지 않으면 true, 다시 흐르면 false (#198 오프닝).
+   * 네트워크가 끊기거나 다른 앱에 다녀와 멈춘 채일 때 바깥이 버튼을 보여 주게. 주지 않으면 살피지 않는다
    */
-  seekTo?: number | null;
+  onStall?: (stalled: boolean) => void;
   /**
    * 그래픽 영역에 넣는 방식. 기본은 통째로 보이기(contain, ART.md §12, RULES.md §3, #106).
    * 라운드 2, 3만 예외로 꽉 채우기(cover)를 넘긴다 (#143)
@@ -88,10 +96,13 @@ export function GameVideo({
 
   const ended = useRef(onEnded);
   const time = useRef(onTime);
+  const stall = useRef(onStall);
   useEffect(() => {
     ended.current = onEnded;
     time.current = onTime;
+    stall.current = onStall;
   });
+  const watchStall = onStall !== undefined;
 
   // 처음 한 번 튼다. 움직임 줄이기면 못 튼 것으로 알린다. 이미 본 영상은 뒤에 이어지는 소리도 이미 났으니 알리지 않는다
   useEffect(() => {
@@ -136,14 +147,38 @@ export function GameVideo({
     if (ref.current) ref.current.muted = !wantSound;
   }, [wantSound]);
 
-  // 바깥(오프닝 "다음")이 장면을 넘기면 영상도 그 장면으로 건너뛴다 (#141). 트는 중일 때만, 앞으로만
+  // 멈춤 살피기 (#198). 트는 중일 때만. 끝나거나 못 틀게 되면 멈춤을 푼다(바깥은 그때 끝남/못 틂으로 넘어간다)
   useEffect(() => {
     const v = ref.current;
-    if (seekTo === null || !v || status !== "playing") return;
-    if (v.currentTime < seekTo) v.currentTime = seekTo;
-    // status 가 바뀔 때는 다시 건너뛰지 않는다: seekTo 가 바뀔 때만
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seekTo]);
+    if (!watchStall || status !== "playing" || !v) return;
+    let last = v.currentTime;
+    let since = Date.now();
+    let stalled = false;
+    const tick = setInterval(() => {
+      // 숨어 있는 동안은 재지 않는다: 다른 앱에 다녀온 것만으로 멈춤이 되지 않게. 돌아오면 onVisible 이 시계를 맞춘다 (#198)
+      if (document.visibilityState !== "visible") return;
+      if (v.currentTime > last) {
+        last = v.currentTime;
+        since = Date.now();
+        if (stalled) stall.current?.((stalled = false));
+      } else if (!stalled && Date.now() - since >= (last > 0 ? STALL_MS : START_STALL_MS)) {
+        stall.current?.((stalled = true));
+      }
+    }, STALL_CHECK_MS);
+    // 다른 앱에 다녀와 멈춘 채면 돌아왔을 때 한 번 다시 틀어 본다. 막히면(iOS 등) 위 멈춤 살피기가 버튼을 보여 준다
+    const onVisible = () => {
+      if (document.visibilityState !== "visible") return;
+      // 돌아온 때부터 다시 잰다: 숨은 동안 흐른 시간 때문에 버튼이 바로 뜨지 않게
+      since = Date.now();
+      if (v.paused && !v.ended) v.play().catch(() => {});
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(tick);
+      document.removeEventListener("visibilitychange", onVisible);
+      if (stalled) stall.current?.(false);
+    };
+  }, [watchStall, status]);
 
   function fail() {
     // 이미 본 영상의 마지막 장면을 못 불러온 것은 알리지 않는다: 뒤에 이어지는 소리가 또 나지 않게
