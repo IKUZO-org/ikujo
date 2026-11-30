@@ -101,7 +101,12 @@ describe("getMine", () => {
     };
     setPhase(g.gameId, "secret");
     expect(await mine()).toEqual([]);
+    // 라운드 전 안내 중에는 그 라운드 단서가 닫혀 있다 (#184)
+    setPhase(g.gameId, "r1i");
+    expect(await mine()).toEqual([]);
     setPhase(g.gameId, "r1");
+    expect(await mine()).toEqual([priv(1)]);
+    setPhase(g.gameId, "r2i");
     expect(await mine()).toEqual([priv(1)]);
     setPhase(g.gameId, "r2");
     expect(await mine()).toEqual([priv(1), priv(2)]);
@@ -144,6 +149,18 @@ describe("getRoomState 판 공용 정보", () => {
     });
     const other = await getRoomState(phone("u2"), { code: g.code });
     expect(other).toMatchObject({ ok: true, state: { game: { ready: { mine: false } } } });
+  });
+
+  it("라운드 안내에는 roundIntro 를 싣고 round 는 비운다 (#184)", async () => {
+    const g = await startedGame(4);
+    setPhase(g.gameId, "r1i");
+    const r = await getRoomState(phone("u1"), { code: g.code });
+    if (!("ok" in r)) throw new Error(r.error);
+    const { place, time, summary } = scenario.rounds[0];
+    expect(r.state.game).toMatchObject({
+      round: null,
+      roundIntro: { n: 1, place, time, summary },
+    });
   });
 
   it("revealed_clues 에 개인 단서가 잘못 들어가도 공용 응답에는 싣지 않는다", async () => {

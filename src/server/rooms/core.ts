@@ -170,7 +170,7 @@ export async function leaveRoom(deps: Deps, input: { roomId: string }): Promise<
 }
 
 const BEFORE_DEDUCTION = new Set(["intro", "secret"]);
-const DEDUCTION = new Set(["r1", "r2", "r3", "vote", "revote"]);
+const DEDUCTION = new Set(["r1i", "r1", "r2i", "r2", "r3i", "r3", "vote", "revote"]);
 
 /**
  * 게임 중 나간 사람이 이번 판 범인이면 판을 끝낸다 (D-025, spec §1.1, §6). 나간 순간의 단계를 돌려준다.
@@ -374,6 +374,8 @@ export type GameState = {
   inGame: boolean;
   /** 라운드(r1~r3)일 때만: 라운드 번호, 장소, 시점 (data §4 rounds) */
   round: { n: 1 | 2 | 3; place: string; time: string } | null;
+  /** 라운드 전 안내(r1i~r3i)일 때만 (#184). summary 가 시나리오에 없으면 장소와 시점으로 만든 임시 글 */
+  roundIntro: { n: 1 | 2 | 3; place: string; time: string; summary: string } | null;
   /** 이 단계에서 다음/확인/준비를 누른 인원 수와 남아 있는 인원 수, 내가 눌렀는지 */
   ready: { count: number; total: number; mine: boolean };
   /** 지금까지 공용으로 열린 단서 (FR-041). 열린 순서 */
@@ -410,8 +412,13 @@ export type VoteState = {
   candidates: string[];
 };
 
+/** 토론 단계(r1~r3)의 라운드 번호. 안내(r1i~r3i)는 null 이라 속삭임, 출몰도 안 된다 (#184) */
 export function roundNumber(phase: string): 1 | 2 | 3 | null {
   return phase === "r1" ? 1 : phase === "r2" ? 2 : phase === "r3" ? 3 : null;
+}
+
+function introRoundNumber(phase: string): 1 | 2 | 3 | null {
+  return phase === "r1i" ? 1 : phase === "r2i" ? 2 : phase === "r3i" ? 3 : null;
 }
 
 /**
@@ -487,12 +494,23 @@ async function gameState(
       : null;
   const n = roundNumber(game.phase);
   const r = n ? deps.scenario.rounds.find((x) => x.round === n) : undefined;
+  const introN = introRoundNumber(game.phase);
+  const ir = introN ? deps.scenario.rounds.find((x) => x.round === introN) : undefined;
   const clueText = new Map(deps.scenario.clues.map((c) => [c.id, c]));
   return {
     id: game.id,
     phase: game.phase,
     phaseEndsAt: game.phaseEndsAt,
     round: n && r ? { n, place: r.place, time: r.time } : null,
+    roundIntro:
+      introN && ir
+        ? {
+            n: introN,
+            place: ir.place,
+            time: ir.time,
+            summary: ir.summary ?? `${ir.time}, ${ir.place}.`,
+          }
+        : null,
     inGame: assigned.includes(myPlayerId),
     // 인원은 game-phase.ts readyCounts 와 같은 기준: 이 판의 나가지 않은 산 사람만 (#53)
     ready: {

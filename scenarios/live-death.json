@@ -677,19 +677,22 @@
       "round": 1,
       "place": "숙소 거실",
       "time": "현재",
-      "minutes": 8
+      "minutes": 8,
+      "summary": "밤 10시, 섬 전체가 10분 동안 정전됐다.\n불이 들어오자 편집실에서 PD가 쓰러진 채 발견됐다."
     },
     {
       "round": 2,
       "place": "편집실",
       "time": "현재",
-      "minutes": 10
+      "minutes": 10,
+      "summary": "한 사람이 거실에서 쓰러져 의식을 잃었다.\n범인은 아직 우리 가운데 있다."
     },
     {
       "round": 3,
       "place": "원본 영상 속 그날 밤",
       "time": "과거",
-      "minutes": 8
+      "minutes": 8,
+      "summary": "사라졌던 원본 영상 속, 그날 밤으로 돌아간다.\n정전 10분 동안 누가 어디에 있었을까."
     }
   ],
   "reveal": {
