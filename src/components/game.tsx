@@ -161,10 +161,13 @@ export function Tabs<T extends string>({
 
 // 카드, 뱃지, 이름표 -----------------------------------------------------------------
 
-/** 지난 단서 목록 한 줄 (§6 Card) */
-export function Card({ children }: { children: ReactNode }) {
+/** 지난 단서 목록 한 줄 (§6 Card). 기본은 가운데 정렬.
+ * `left`: 여러 줄로 읽는 글(단서, 해설)만 왼쪽 정렬, 마지막 줄이 한 단어로 남지 않게 text-pretty (#202) */
+export function Card({ children, left = false }: { children: ReactNode; left?: boolean }) {
   return (
-    <li className="w-full rounded-(--radius-sm) bg-(--color-surface) p-(--space-3) text-center text-(length:--text-md) whitespace-pre-line">
+    <li
+      className={`w-full rounded-(--radius-sm) bg-(--color-surface) p-(--space-3) text-(length:--text-md) whitespace-pre-line ${left ? "text-left text-pretty" : "text-center"}`}
+    >
       {children}
     </li>
   );

@@ -213,8 +213,15 @@ export function Reveal({
 // 인물(역할과 이름)을 앞에, 실제 사람(닉네임)을 뒤에 (#173)
 const name = (w: Who) => `${w.character} (${w.nickname})`;
 
-function Text({ children }: { children: ReactNode }) {
-  return <p className="text-(length:--text-md) whitespace-pre-line">{children}</p>;
+// left: 여러 줄 문단(동기, 결정적 실수, 3주 차 사고)만 왼쪽 정렬. 이름, 한 줄 글은 가운데 (#202)
+function Text({ children, left = false }: { children: ReactNode; left?: boolean }) {
+  return (
+    <p
+      className={`text-(length:--text-md) whitespace-pre-line ${left ? "w-full text-left text-pretty" : ""}`}
+    >
+      {children}
+    </p>
+  );
 }
 
 function List({ children }: { children: ReactNode }) {
@@ -262,7 +269,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
       body: (
         <>
           <Text>{name(body.culprit.who)}</Text>
-          <Text>{body.culprit.motive}</Text>
+          <Text left>{body.culprit.motive}</Text>
         </>
       ),
     },
@@ -310,7 +317,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
             ))}
           </List>
           <p className="text-(length:--text-sm) text-(--color-text-muted)">범인의 결정적 실수</p>
-          <Text>{body.mistake}</Text>
+          <Text left>{body.mistake}</Text>
         </>
       ),
     },
@@ -341,7 +348,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
       body: (
         <List>
           {body.redHerrings.map((r) => (
-            <Card key={r.clue}>
+            <Card key={r.clue} left>
               {r.clue}
               <br />
               <span className="text-(--color-text-muted)">
@@ -354,7 +361,7 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
     },
     {
       title: "3주 차 사고의 진실",
-      body: <Text>{body.pastTruth}</Text>,
+      body: <Text left>{body.pastTruth}</Text>,
       // V-09 가 나오는 동안 RV-03 BGM 은 줄이지 않는다 (R-13 "개발과 정한다", `제안` #112):
       // 겹치면 앱 소리가 우선이고, V-09 소리는 멜로디 없이 밤바람과 파도만 작게 깔도록 만들어 피아노와 겹쳐도 된다.
       // 카드는 각자 금방 넘겨서 BGM 을 줄였다 키우면 그 사이 오르내림이 더 어수선하다
