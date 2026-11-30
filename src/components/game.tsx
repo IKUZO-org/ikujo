@@ -161,13 +161,29 @@ export function Tabs<T extends string>({
 
 // 카드, 뱃지, 이름표 -----------------------------------------------------------------
 
-/** 지난 단서 목록 한 줄 (§6 Card) */
-export function Card({ children }: { children: ReactNode }) {
+/** 목록 한 줄 카드 (§6 Card). 기본은 가운데 정렬.
+ * `left`: 여러 줄로 읽는 글(단서, 해설)만 왼쪽 정렬 (#202) */
+export function Card({ children, left = false }: { children: ReactNode; left?: boolean }) {
   return (
-    <li className="w-full rounded-(--radius-sm) bg-(--color-surface) p-(--space-3) text-center text-(length:--text-md) whitespace-pre-line">
+    <li
+      className={`w-full rounded-(--radius-sm) bg-(--color-surface) p-(--space-3) text-(length:--text-md) whitespace-pre-line ${left ? "text-left" : "text-center"}`}
+    >
       {children}
     </li>
   );
+}
+
+/**
+ * 글의 줄(\n)마다 따로 두고, 줄 안에서 접힐 때 끝줄이 한 어절로 남지 않게 한다 (text-pretty, #202).
+ * balance 는 두 줄 길이만 맞추느라 "바꾸라고 / 했다." 처럼 뜻 중간을 잘라서 쓰지 않는다.
+ * keep-all 은 앱 전체에 그대로 두고 이 컴포넌트 안에서만 줄 끝을 다듬는다
+ */
+export function PrettyLines({ text }: { text: string }) {
+  return text.split("\n").map((l, i) => (
+    <span key={i} className="block text-pretty">
+      {l}
+    </span>
+  ));
 }
 
 /** "새 단서" 표시: 레드 알약 (§6 화면 안에서 같이 쓰는 모양) */

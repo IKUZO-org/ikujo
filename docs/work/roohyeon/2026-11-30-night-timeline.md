@@ -40,18 +40,45 @@
 ## 남은 일
 - "3주 차 사고의 진실" 카드: 세로 영상 V-09 가 다섯 줄 글 뒤에 가려 위쪽 약 100px 만 보인다. 방법 후보: 영상이 끝난 뒤 글 보이기 / "자세히 보기" 시트 / 영상 칸 위에 고정. 사용자가 일단 보류함. 정하면 새 이슈로
 
+## 세션 2 (2026-11-30)
+
+### 할 일
+PR #218 이 develop 과 충돌해 머지되지 않는 것을 확인하고 푼다.
+
+### 한 일
+- 원인: 그사이 develop 에 들어온 #217(#202 긴 글 왼쪽 정렬, `PrettyLines`)이 `reveal.tsx` 의 같은 곳(import 줄, 카드 7 "3주 차 사고의 진실" 본문)을 고쳤다
+- `origin/develop` 을 브랜치에 합치고(merge, force push 없음) 두 변경을 살렸다: import 는 `Card, Chip, GameScreen, PrettyLines`, 카드 7 은 이 PR 의 `PastTruth` 를 남겼다
+- #202 의 줄바꿈 방식에 맞춰 `Steps` 글을 `PrettyLines`(줄마다 `text-pretty`)로 그리고, `PastTruth` 의 줄이 하나뿐일 때는 #202 의 `LeftText` 를 쓰게 했다
+
+### 프롬프트 요약
+1. #218 PR 이 머지되지 않는 것 같으니 충돌을 확인해 달라
+
+### 사용한 skill
+- worklog: 이 기록에 세션 2 덧붙임
+- 에이전트, MCP: 없음. GitHub CLI 로 PR 상태(`CONFLICTING`) 확인
+
+### 확인
+- 충돌 표시 남은 것 0개
+- `npm run typecheck` → 통과
+- `npm run lint` → 통과
+- `npm test` → 29개 파일, 235개 테스트 통과
+- 충돌을 푼 뒤 화면(Playwright) 다시 보기는 안 돌림
+
+### 남은 일
+- 세션 1 의 남은 일과 같음 (카드 7 영상 가림)
+
 ## 사용량
 `node scripts/usage.mjs --md` 로 만든 값 (2026-11-30). 비용은 정가 기준 추정, 사용률 %는 계정 전체 값이라 다른 작업도 섞인다
 
 | 항목 | 값 |
 | --- | --- |
 | 비용 | 모름 (비용 기록 없음) (세션 1개) |
-| 토큰 | 입력 40 · 출력 15.0k · 캐시 쓰기 22.7k · 캐시 읽기 3.9M |
-| 메시지 | 18 (메인 18, 서브에이전트 0) |
-| 모델 | claude-opus-5-5 18 |
-| 사용률 | 5시간 0% → 3% · 주간 0% → 1% |
-| 많이 쓴 도구 | Bash 10, Edit 7, Read 3, Write 1, AskUserQuestion 1 |
+| 토큰 | 입력 74 · 출력 22.9k · 캐시 쓰기 39.6k · 캐시 읽기 7.5M |
+| 메시지 | 33 (메인 33, 서브에이전트 0) |
+| 모델 | claude-opus-5-5 33 |
+| 사용률 | 5시간 0% → 4% · 주간 0% → 1% |
+| 많이 쓴 도구 | Bash 23, Edit 11, Read 4, Write 1, AskUserQuestion 1 |
 | skill | 없음 |
 | 에이전트 | 없음 |
 
-<!-- usage {"branch":"roohyeon/fix-214-night-timeline","issue":214,"sessions":1,"messages":18,"first":"2026-11-30","last":"2026-11-30","tokens":{"input":40,"output":14997,"cacheWrite":22653,"cacheRead":3913978},"costUSD":null,"where":{"main":{"messages":18,"output":14997},"subagent":{"messages":0,"output":0}},"models":{"claude-opus-5-5":{"messages":18,"output":14997}},"tools":{"Bash":10,"Edit":7,"Read":3,"Write":1,"AskUserQuestion":1},"skills":{},"agents":{},"rate":{"five_hour":{"from":0,"to":3},"seven_day":{"from":0,"to":1}}} -->
+<!-- usage {"branch":"roohyeon/fix-214-night-timeline","issue":214,"sessions":1,"messages":33,"first":"2026-11-30","last":"2026-11-30","tokens":{"input":74,"output":22887,"cacheWrite":39583,"cacheRead":7493660},"costUSD":null,"where":{"main":{"messages":33,"output":22887},"subagent":{"messages":0,"output":0}},"models":{"claude-opus-5-5":{"messages":33,"output":22887}},"tools":{"Bash":23,"Edit":11,"Read":4,"Write":1,"AskUserQuestion":1},"skills":{},"agents":{},"rate":{"five_hour":{"from":0,"to":4},"seven_day":{"from":0,"to":1}}} -->

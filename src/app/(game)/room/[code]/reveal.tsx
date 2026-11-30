@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useTransition, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { CardImage } from "@/components/CardImage";
-import { Card, Chip, GameScreen } from "@/components/game";
+import { Card, Chip, GameScreen, PrettyLines } from "@/components/game";
 import { GameImage } from "@/components/GameImage";
 import { GameVideo } from "@/components/GameVideo";
 import { ErrorLine } from "@/components/Screen";
@@ -217,6 +217,15 @@ function Text({ children }: { children: ReactNode }) {
   return <p className="text-(length:--text-md) whitespace-pre-line">{children}</p>;
 }
 
+// Card 의 left 와 같은 기준 (#202)
+function LeftText({ text }: { text: string }) {
+  return (
+    <p className="w-full text-left text-(length:--text-md)">
+      <PrettyLines text={text} />
+    </p>
+  );
+}
+
 function List({ children }: { children: ReactNode }) {
   return <ul className="flex w-full flex-col gap-(--space-2)">{children}</ul>;
 }
@@ -247,10 +256,11 @@ function Steps({ items }: { items: { label?: string; text: string }[] }) {
             {t.label && (
               <span className="text-(length:--text-md) font-bold tabular-nums">{t.label}</span>
             )}
+            {/* 줄바꿈은 #202 와 같이 PrettyLines (줄마다 고르게 접기) */}
             <span
-              className={`text-(length:--text-md) whitespace-pre-line ${t.label ? "text-(--color-text-muted)" : ""}`}
+              className={`text-(length:--text-md) ${t.label ? "text-(--color-text-muted)" : ""}`}
             >
-              {t.text}
+              <PrettyLines text={t.text} />
             </span>
           </span>
         </li>
@@ -265,7 +275,7 @@ function PastTruth({ text }: { text: string }) {
     .split("\n")
     .map((l) => l.trim())
     .filter(Boolean);
-  if (rest.length === 0) return <Text>{text}</Text>;
+  if (rest.length === 0) return <LeftText text={text} />;
   return (
     <>
       <Chip>{head.replace(/[.。]$/, "")}</Chip>
@@ -388,10 +398,9 @@ function buildCards({ body, personal }: Loaded, chars: Characters): RevealCard[]
       body: (
         <List>
           {body.redHerrings.map((r) => (
-            <Card key={r.clue}>
-              {r.clue}
-              <br />
-              <span className="text-(--color-text-muted)">
+            <Card key={r.clue} left>
+              <PrettyLines text={r.clue} />
+              <span className="block text-pretty text-(--color-text-muted)">
                 {r.suspect}: {r.truth}
               </span>
             </Card>
